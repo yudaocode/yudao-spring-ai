@@ -16,6 +16,7 @@
 
 package org.springframework.ai.anthropic;
 
+import java.lang.reflect.Method;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -56,12 +57,16 @@ import com.anthropic.models.messages.RedactedThinkingBlock;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlock;
 import com.anthropic.models.messages.ThinkingBlock;
+import com.anthropic.models.messages.Tool;
 import com.anthropic.models.messages.ToolResultBlockParam;
 import com.anthropic.models.messages.ToolUnion;
 import com.anthropic.models.messages.ToolUseBlock;
 import com.anthropic.models.messages.Usage;
 import com.anthropic.services.async.MessageServiceAsync;
 import com.anthropic.services.blocking.MessageService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.BooleanNode;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,6 +111,7 @@ import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.DefaultToolDefinition;
 import org.springframework.ai.tool.definition.ToolDefinition;
+import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.util.MimeTypeUtils;
@@ -128,6 +134,7 @@ import static org.mockito.Mockito.verify;
  * @author Sebastien Deleuze
  * @author Jewoo Shin
  * @author Seeun Kim
+ * @author Dimitar Proynov
  */
 @ExtendWith({ MockitoExtension.class, OutputCaptureExtension.class })
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -1998,6 +2005,100 @@ class AnthropicChatModelTests {
 		assertThat(tools.get(0).asTool().cacheControl()).isEmpty();
 	}
 
+	@Test
+	void toolInputSchemaKeepsDefsForReusedTypes() throws Exception {
+		Method method = SchemaTestTools.class.getDeclaredMethod("bookFlight", Flight.class);
+		String inputSchema = JsonSchemaGenerator.generateForMethodInput(method);
+		AnthropicChatOptions options = AnthropicChatOptions.builder()
+			.toolCallbacks(List.of(new TestToolCallback("bookFlight", inputSchema)))
+			.build();
+
+		MessageCreateParams request = this.chatModel.createRequest(new Prompt("Book a flight", options), false);
+
+		JsonNode sentSchema = sentInputSchema(request);
+		assertThat(sentSchema.at("/properties/flight/properties/origin/$ref").asText()).isEqualTo("#/$defs/City");
+		assertThat(sentSchema.at("/properties/flight/properties/destination/$ref").asText())
+			.isEqualTo("#/$defs/City");
+		assertThat(sentSchema.at("/$defs/City/properties/name/type").asText()).isEqualTo("string");
+	}
+
+	@Test
+	void toolInputSchemaKeepsDefsForRecursiveTypes() throws Exception {
+		Method method = SchemaTestTools.class.getDeclaredMethod("searchBooks", BookQuery.class);
+		String inputSchema = JsonSchemaGenerator.generateForMethodInput(method);
+		AnthropicChatOptions options = AnthropicChatOptions.builder()
+			.toolCallbacks(List.of(new TestToolCallback("searchBooks", inputSchema)))
+			.build();
+
+		MessageCreateParams request = this.chatModel.createRequest(new Prompt("Find books", options), false);
+
+		JsonNode sentSchema = sentInputSchema(request);
+		assertThat(sentSchema.at("/properties/query/properties/filters/items/$ref").asText())
+			.isEqualTo("#/$defs/Filter");
+		assertThat(sentSchema.at("/$defs/Filter/properties/field/type").asText()).isEqualTo("string");
+		assertThat(sentSchema.at("/$defs/Filter/properties/children/items/$ref").asText())
+			.isEqualTo("#/$defs/Filter");
+	}
+
+	@Test
+	void toolInputSchemaKeepsDefinitionsUsedByReferences() {
+		String inputSchema = """
+				{
+					"type": "object",
+					"properties": {
+						"billing": {"$ref": "#/definitions/Address"},
+						"shipping": {"$ref": "#/definitions/Address"}
+					},
+					"required": ["billing", "shipping"],
+					"definitions": {
+						"Address": {"type": "object", "properties": {"street": {"type": "string"}}}
+					}
+				}
+				""";
+		AnthropicChatOptions options = AnthropicChatOptions.builder()
+			.toolCallbacks(List.of(new TestToolCallback("book", inputSchema)))
+			.build();
+
+		MessageCreateParams request = this.chatModel.createRequest(new Prompt("Book it", options), false);
+
+		JsonNode sentSchema = sentInputSchema(request);
+		assertThat(sentSchema.at("/properties/billing/$ref").asText()).isEqualTo("#/definitions/Address");
+		assertThat(sentSchema.at("/properties/shipping/$ref").asText()).isEqualTo("#/definitions/Address");
+		assertThat(sentSchema.at("/definitions/Address/properties/street/type").asText()).isEqualTo("string");
+	}
+
+	@Test
+	void toolInputSchemaKeepsRootKeywordsExceptSchema() {
+		String inputSchema = """
+				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"type": "object",
+					"title": "bookArguments",
+					"properties": {"seat": {"type": "string"}},
+					"required": ["seat"],
+					"additionalProperties": false
+				}
+				""";
+		AnthropicChatOptions options = AnthropicChatOptions.builder()
+			.toolCallbacks(List.of(new TestToolCallback("book", inputSchema)))
+			.build();
+
+		MessageCreateParams request = this.chatModel.createRequest(new Prompt("Book it", options), false);
+
+		JsonNode sentSchema = sentInputSchema(request);
+		assertThat(sentSchema.has("$schema")).isFalse();
+		assertThat(sentSchema.path("type").asText()).isEqualTo("object");
+		assertThat(sentSchema.path("title").asText()).isEqualTo("bookArguments");
+		assertThat(sentSchema.path("properties").has("seat")).isTrue();
+		assertThat(sentSchema.path("required").get(0).asText()).isEqualTo("seat");
+		assertThat(sentSchema.path("additionalProperties")).isEqualTo(BooleanNode.FALSE);
+	}
+
+	private static JsonNode sentInputSchema(MessageCreateParams request) {
+		Tool.InputSchema inputSchema = request.tools().orElseThrow().get(0).asTool().inputSchema();
+		return JsonMapper.builder().build().valueToTree(JsonValue.from(inputSchema).convert(Map.class));
+	}
+
 	private boolean lastDocumentHasCacheControl(AnthropicCacheStrategy strategy) {
 		AnthropicCitationDocument document = AnthropicCitationDocument.builder().plainText("Reference").build();
 		AnthropicChatOptions options = AnthropicChatOptions.builder()
@@ -2016,7 +2117,11 @@ class AnthropicChatModelTests {
 		private final ToolDefinition toolDefinition;
 
 		TestToolCallback(String name) {
-			this.toolDefinition = DefaultToolDefinition.builder().name(name).inputSchema("{}").build();
+			this(name, "{}");
+		}
+
+		TestToolCallback(String name, String inputSchema) {
+			this.toolDefinition = DefaultToolDefinition.builder().name(name).inputSchema(inputSchema).build();
 		}
 
 		@Override
@@ -2027,6 +2132,28 @@ class AnthropicChatModelTests {
 		@Override
 		public String call(String toolInput) {
 			return "Mission accomplished!";
+		}
+
+	}
+
+	record BookQuery(List<Filter> filters) {
+	}
+
+	record Filter(String field, List<Filter> children) {
+	}
+
+	record Flight(City origin, City destination) {
+	}
+
+	record City(String name) {
+	}
+
+	static class SchemaTestTools {
+
+		void searchBooks(BookQuery query) {
+		}
+
+		void bookFlight(Flight flight) {
 		}
 
 	}
