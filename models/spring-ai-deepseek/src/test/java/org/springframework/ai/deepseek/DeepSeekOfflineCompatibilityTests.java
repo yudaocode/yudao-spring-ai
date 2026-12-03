@@ -16,7 +16,11 @@
 
 package org.springframework.ai.deepseek;
 
+import java.net.URI;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import okhttp3.mockwebserver.MockResponse;
@@ -27,14 +31,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.content.Media;
 import org.springframework.ai.deepseek.api.DeepSeekApi;
 import org.springframework.ai.retry.RetryUtils;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.ai.util.JsonHelper;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.util.MimeTypeUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /**
  * Complete local HTTP model flows without external provider credentials. The same test
@@ -100,6 +110,63 @@ class DeepSeekOfflineCompatibilityTests {
 			.block();
 		assertThat(String.join("", chunks)).isEqualTo("hello world");
 		assertThat(this.server.takeRequest().getBody().readUtf8()).contains("\"stream\":true");
+	}
+
+	@Test
+	void sendsTextAndBothImagesInTheSameHttpRequest() throws Exception {
+		this.server.enqueue(json("{\"role\":\"assistant\",\"content\":\"images received\"}", "stop"));
+		UserMessage message = UserMessage.builder()
+			.text("Compare the images")
+			.media(List.of(new Media(MimeTypeUtils.IMAGE_PNG, new ByteArrayResource(new byte[] { 1, 2, 3 })),
+					new Media(MimeTypeUtils.IMAGE_JPEG, URI.create("https://example.test/photo.jpg"))))
+			.build();
+
+		assertThat(model().call(new Prompt(message)).getResult().getOutput().getText()).isEqualTo("images received");
+
+		assertThat(requestBody()).containsEntry("messages",
+				List.of(Map.of("role", "user", "content",
+						List.of(Map.of("type", "text", "text", "Compare the images"),
+								Map.of("type", "image_url", "image_url", Map.of("url", "data:image/png;base64,AQID")),
+								Map.of("type", "image_url", "image_url", Map.of("url", "https://example.test/photo.jpg"))))));
+	}
+
+	@Test
+	void streamsAnImageOnlyPrompt() throws Exception {
+		String body = "data: {\"id\":\"s1\",\"model\":\"deepseek-chat\",\"choices\":[{\"index\":0,"
+				+ "\"delta\":{\"role\":\"assistant\",\"content\":\"image\"},\"finish_reason\":\"stop\"}]}\n\n"
+				+ "data: [DONE]\n\n";
+		this.server.enqueue(new MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body));
+		UserMessage message = UserMessage.builder()
+			.text("")
+			.media(new Media(MimeTypeUtils.IMAGE_PNG, new ByteArrayResource(new byte[] { 1, 2, 3 })))
+			.build();
+
+		List<String> replies = model().stream(new Prompt(message))
+			.map(response -> response.getResult().getOutput().getText())
+			.collectList()
+			.block(Duration.ofSeconds(10));
+		assertThat(replies).containsExactly("image");
+		assertThat(requestBody()).containsEntry("stream", true)
+			.containsEntry("messages", List.of(Map.of("role", "user", "content",
+					List.of(Map.of("type", "image_url", "image_url", Map.of("url", "data:image/png;base64,AQID"))))));
+	}
+
+	@Test
+	void rejectsNonImageMediaBeforeCallingTheProvider() {
+		UserMessage message = UserMessage.builder()
+			.text("Read this attachment")
+			.media(new Media(MimeTypeUtils.TEXT_PLAIN, new ByteArrayResource(new byte[] { 1, 2, 3 })))
+			.build();
+
+		assertThatIllegalArgumentException().isThrownBy(() -> model().call(new Prompt(message)))
+			.withMessageContaining("image media");
+		assertThat(this.server.getRequestCount()).isZero();
+	}
+
+	private Map<String, Object> requestBody() throws Exception {
+		RecordedRequest request = this.server.takeRequest(10, TimeUnit.SECONDS);
+		assertThat(request).isNotNull();
+		return new JsonHelper().fromJsonToMap(request.getBody().readUtf8());
 	}
 
 	@Test

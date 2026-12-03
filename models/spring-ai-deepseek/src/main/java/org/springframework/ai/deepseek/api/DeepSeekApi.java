@@ -16,6 +16,7 @@
 
 package org.springframework.ai.deepseek.api;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -902,8 +903,7 @@ public class DeepSeekApi {
 	/**
 	 * Message comprising the conversation.
 	 *
-	 * @param content The contents of the message. The message content is always a
-	 * {@link String}.
+	 * @param rawContent The message text or the content parts for a user message with images.
 	 * @param role The role of the messages author. Could be one of the {@link Role}
 	 * types.
 	 * @param name An optional name for the participant. Provides the model information to
@@ -917,7 +917,7 @@ public class DeepSeekApi {
 	@JsonInclude(Include.NON_NULL)
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record ChatCompletionMessage(// @formatter:off
-			@JsonProperty("content") @Nullable String content, // null when tool calling is used
+			@JsonProperty("content") @Nullable Object rawContent, // null when tool calling is used
 			@JsonProperty("role") Role role,
 			@JsonProperty("name") @Nullable String name,
 			@JsonProperty("tool_call_id") @Nullable String toolCallId,
@@ -925,6 +925,52 @@ public class DeepSeekApi {
 			@JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @Nullable List<ToolCall> toolCalls,
 			@JsonProperty("prefix") @Nullable Boolean prefix,
 			@JsonProperty("reasoning_content") @Nullable String reasoningContent) { // @formatter:on
+
+		/**
+		 * Create a chat completion message with plain text content and optional tool calls
+		 * or reasoning.
+		 */
+		public ChatCompletionMessage(@Nullable String content, Role role, @Nullable String name,
+				@Nullable String toolCallId, @Nullable List<ToolCall> toolCalls, @Nullable Boolean prefix,
+				@Nullable String reasoningContent) {
+			this((Object) content, role, name, toolCallId, toolCalls, prefix, reasoningContent);
+		}
+
+		/**
+		 * Return the text of the message. Images are carried by the content parts in a
+		 * multimodal request.
+		 * @return the message text, or null when absent
+		 */
+		public @Nullable String content() {
+			if (this.rawContent instanceof List<?> parts) {
+				for (Object part : parts) {
+					if (part instanceof Map<?, ?> fields && "text".equals(fields.get("type"))
+							&& fields.get("text") instanceof String text) {
+						return text;
+					}
+				}
+				return "";
+			}
+			return (this.rawContent instanceof String text) ? text : null;
+		}
+
+		/**
+		 * Create a user message with an optional text part followed by image URL parts.
+		 * @param text the user message text
+		 * @param imageUrls the image URLs or data URLs in message order
+		 * @return the user message with multimodal content
+		 * @since 2.1.1
+		 */
+		public static ChatCompletionMessage userWithImages(String text, List<String> imageUrls) {
+			List<Map<String, Object>> parts = new ArrayList<>(imageUrls.size() + 1);
+			if (!text.isEmpty()) {
+				parts.add(Map.of("type", "text", "text", text));
+			}
+			for (String imageUrl : imageUrls) {
+				parts.add(Map.of("type", "image_url", "image_url", Map.of("url", imageUrl)));
+			}
+			return new ChatCompletionMessage(List.copyOf(parts), Role.USER, null, null, null, null, null);
+		}
 
 		/**
 		 * Create a chat completion message with the given content and role. All other
