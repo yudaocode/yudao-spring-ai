@@ -21,6 +21,8 @@
 
 yudao-spring-ai 是 [Spring AI](https://github.com/spring-projects/spring-ai) 的芋道社区兼容维护版本，并非官方发布。主要为 **Spring Boot 2.x、Spring Boot 3.x** 项目回迁较新版本 Spring AI 的能力；`main` 保留 Spring Boot 4.x 版本线。
 
+开发分支的 `DeepSeekChatModel` 已支持把 `UserMessage` 图片序列化为 `image_url`。调用方可通过 `Media` 传入图片字节或模型服务可访问的 HTTP(S) URL。具体格式由模型接口决定，本次实测 DeepSeek Flash 两种格式均可用，Kimi K2.6、K3.1 Pro 使用内联 Base64 通过。此次修复的发布状态见 [变更日志](CHANGELOG-YUDAO.md)。
+
 ## 仓库与版本线
 
 | 平台 | 仓库地址 |

@@ -1,5 +1,9 @@
 # 芋道兼容版变更日志
 
+## 未发布
+
+- 修复 `DeepSeekChatModel` 的同步和流式请求遗漏 `UserMessage` 图片的问题。图片字节会编码成 Base64 data URL，也可传入公开 HTTP(S) 图片 URL。保留已有的文本、工具调用和推理内容处理。
+
 ## 2.1.1-jdk25-preview-20261202
 - 目标环境为 Spring Boot 4.2.0 和 JDK 17、25。
 - 同步 Gemini 流式结束原因。结束原因仅在服务端实际返回时设置，并覆盖无结束原因的中间消息。

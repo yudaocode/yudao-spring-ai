@@ -16,7 +16,9 @@
 
 package org.springframework.ai.deepseek;
 
+import java.net.URL;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,6 +37,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.messages.part.MessagePart;
 import org.springframework.ai.chat.messages.part.ReasoningPart;
 import org.springframework.ai.chat.messages.part.StreamingPartIndexer;
@@ -57,6 +60,7 @@ import org.springframework.ai.chat.observation.ChatModelObservationConvention;
 import org.springframework.ai.chat.observation.ChatModelObservationDocumentation;
 import org.springframework.ai.chat.observation.DefaultChatModelObservationConvention;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.content.Media;
 import org.springframework.ai.deepseek.api.DeepSeekApi;
 import org.springframework.ai.deepseek.api.DeepSeekApi.ChatCompletion;
 import org.springframework.ai.deepseek.api.DeepSeekApi.ChatCompletion.Choice;
@@ -548,6 +552,26 @@ public class DeepSeekChatModel implements ChatModel {
 		return new DefaultUsage(usage.promptTokens(), usage.completionTokens(), usage.totalTokens(), usage);
 	}
 
+	private static String toImageUrl(Media media) {
+		Assert.isTrue("image".equals(media.getMimeType().getType()), "DeepSeek accepts only image media");
+		String prefix = "data:" + media.getMimeType() + ";base64,";
+		Object data = media.getData();
+		if (data instanceof byte[] bytes) {
+			Assert.isTrue(bytes.length > 0, "Image media must not be empty");
+			return prefix + Base64.getEncoder().encodeToString(bytes);
+		}
+		Assert.isTrue(data instanceof String || data instanceof URL, "Image media must be bytes or a URL");
+		String value = data.toString();
+		Assert.hasText(value, "Image media must not be empty");
+		if (StringUtils.startsWithIgnoreCase(value, "https://") || StringUtils.startsWithIgnoreCase(value, "http://")
+				|| StringUtils.startsWithIgnoreCase(value, "data:image/")) {
+			return value;
+		}
+		Assert.isTrue(data instanceof String && value.indexOf(':') < 0,
+				"Image media must use an HTTP(S) URL, an image data URL, or base64");
+		return prefix + value;
+	}
+
 	/**
 	 * Accessible for testing.
 	 */
@@ -560,6 +584,10 @@ public class DeepSeekChatModel implements ChatModel {
 			if (message.getMessageType() == MessageType.USER || message.getMessageType() == MessageType.SYSTEM) {
 				String text = message.getText();
 				Assert.state(text != null, "text must not be null");
+				if (message instanceof UserMessage userMessage && !userMessage.getMedia().isEmpty()) {
+					List<String> imageUrls = userMessage.getMedia().stream().map(DeepSeekChatModel::toImageUrl).toList();
+					return List.of(ChatCompletionMessage.userWithImages(text, imageUrls));
+				}
 				return List.of(new ChatCompletionMessage(text,
 						ChatCompletionMessage.Role.valueOf(message.getMessageType().name())));
 			}
