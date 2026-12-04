@@ -18,6 +18,7 @@ package org.springframework.ai.deepseek;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -152,6 +153,62 @@ class DeepSeekOfflineCompatibilityTests {
 	}
 
 	@Test
+	void mergesVendorFieldsIntoBothTransports() throws Exception {
+		this.server.enqueue(json("{\"role\":\"assistant\",\"content\":\"sync\"}", "stop"));
+		String stream = "data: {\"id\":\"s1\",\"model\":\"deepseek-chat\",\"choices\":[{\"index\":0,"
+				+ "\"delta\":{\"role\":\"assistant\",\"content\":\"stream\"},\"finish_reason\":\"stop\"}]}\n\n"
+				+ "data: [DONE]\n\n";
+		this.server.enqueue(new MockResponse().setHeader("Content-Type", "text/event-stream").setBody(stream));
+		Map<String, Object> patch = new LinkedHashMap<>();
+		Map<String, Object> thinking = new LinkedHashMap<>();
+		thinking.put("budget_tokens", 2048);
+		patch.put("thinking", thinking);
+		patch.put("reasoning_effort", "low");
+		patch.put("frequency_penalty", null);
+		patch.put("provider_config", Map.of("levels", List.of("fast", "accurate")));
+		DeepSeekChatOptions opts = DeepSeekChatOptions.builder()
+			.thinking(new DeepSeekApi.ChatCompletionRequest.Thinking(
+					DeepSeekApi.ChatCompletionRequest.Thinking.Type.ENABLED))
+			.reasoningEffortMax()
+			.frequencyPenalty(0.1)
+			.extraBody(patch)
+			.build();
+		thinking.put("budget_tokens", 9999);
+		patch.clear();
+		UserMessage user = UserMessage.builder()
+			.text("Describe the image")
+			.media(new Media(MimeTypeUtils.IMAGE_PNG, URI.create("https://example.test/photo.png")))
+			.build();
+		Prompt prompt = new Prompt(user, opts.mutate().build());
+
+		assertThat(model().call(prompt).getResult().getOutput().getText()).isEqualTo("sync");
+		assertThat(model().stream(prompt)
+			.map(response -> response.getResult().getOutput().getText())
+			.collectList()
+			.block(Duration.ofSeconds(10))).containsExactly("stream");
+
+		for (boolean streaming : new boolean[] { false, true }) {
+			assertThat(requestBody())
+				.containsEntry("stream", streaming)
+				.containsEntry("thinking", Map.of("type", "enabled", "budget_tokens", 2048))
+				.containsEntry("reasoning_effort", "low")
+				.containsEntry("provider_config", Map.of("levels", List.of("fast", "accurate")))
+				.doesNotContainKey("frequency_penalty")
+				.containsEntry("messages", List.of(Map.of("role", "user", "content",
+						List.of(Map.of("type", "text", "text", "Describe the image"), Map.of("type", "image_url",
+								"image_url", Map.of("url", "https://example.test/photo.png"))))));
+		}
+	}
+
+	@Test
+	void preventsExtraBodyFromReplacingSdkManagedFields() {
+		DeepSeekChatOptions options = DeepSeekChatOptions.builder().extraBody(Map.of("messages", List.of())).build();
+		assertThatIllegalArgumentException().isThrownBy(() -> model().call(new Prompt("question", options)))
+			.withMessage("Cannot override managed field: messages");
+		assertThat(this.server.getRequestCount()).isZero();
+	}
+
+	@Test
 	void rejectsNonImageMediaBeforeCallingTheProvider() {
 		UserMessage message = UserMessage.builder()
 			.text("Read this attachment")
@@ -180,15 +237,16 @@ class DeepSeekOfflineCompatibilityTests {
 			.build()
 			.prompt()
 			.user("temperature in Hangzhou")
+			.options(DeepSeekChatOptions.builder().extraBody(Map.of("enable_thinking", false)))
 			.tools(tool)
 			.call()
 			.content();
 		assertThat(result).isEqualTo("24 degrees");
 		assertThat(tool.calls).hasValue(1);
 		assertThat(this.server.getRequestCount()).isEqualTo(2);
-		this.server.takeRequest();
+		assertThat(requestBody()).containsEntry("enable_thinking", false);
 		String second = this.server.takeRequest().getBody().readUtf8();
-		assertThat(second).contains("\"role\":\"tool\"", "call-1", "24 degrees");
+		assertThat(second).contains("\"enable_thinking\":false", "\"role\":\"tool\"", "call-1", "24 degrees");
 	}
 
 	/**

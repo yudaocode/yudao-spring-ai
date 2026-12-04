@@ -23,6 +23,8 @@ yudao-spring-ai 是 [Spring AI](https://github.com/spring-projects/spring-ai) �
 
 开发分支的 `DeepSeekChatModel` 已支持把 `UserMessage` 图片序列化为 `image_url`。调用方可通过 `Media` 传入图片字节或模型服务可访问的 HTTP(S) URL。具体格式由模型接口决定，本次实测 DeepSeek Flash 两种格式均可用，Kimi K2.6、K3.1 Pro 使用内联 Base64 通过。此次修复的发布状态见 [变更日志](CHANGELOG-YUDAO.md)。
 
+开发分支支持用 `DeepSeekChatOptions.builder().extraBody(...)` 传入供应商扩展请求字段。例如，`Map.of("thinking", Map.of("type", "disabled"))` 可以覆盖思考设置。同步、流式和工具续调用复用参数合并。模型、消息、工具和流式控制字段由适配器管理。发布状态见 [变更日志](CHANGELOG-YUDAO.md)。
+
 ## 仓库与版本线
 
 | 平台 | 仓库地址 |
