@@ -13,17 +13,17 @@
 
 | 分支 | 目标环境 | 版本 | Maven 仓库 |
 | --- | --- | --- | --- |
-| `main` | Boot 4.2.0／JDK 17、25 | `2.1.1-jdk25-preview-20261205` | [Central](https://repo.maven.apache.org/maven2/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261205/spring-ai-bom-2.1.1-jdk25-preview-20261205.pom) · [阿里云](https://maven.aliyun.com/repository/public/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261205/spring-ai-bom-2.1.1-jdk25-preview-20261205.pom) |
-| `main-jdk17` | Boot 3.5.15／JDK 17、25 | `2.1.1-jdk17-preview-20261205` | [Central](https://repo.maven.apache.org/maven2/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261205/spring-ai-bom-2.1.1-jdk17-preview-20261205.pom) · [阿里云](https://maven.aliyun.com/repository/public/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261205/spring-ai-bom-2.1.1-jdk17-preview-20261205.pom) |
-| `main-jdk8` | Boot 2.7.18／JDK 8 | `2.1.1-jdk8-preview-20261205` | [Central](https://repo.maven.apache.org/maven2/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261205/spring-ai-bom-2.1.1-jdk8-preview-20261205.pom) · [阿里云](https://maven.aliyun.com/repository/public/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261205/spring-ai-bom-2.1.1-jdk8-preview-20261205.pom) |
+| `main` | Boot 4.2.0／JDK 17、25 | `2.1.1-jdk25-preview-20261206` | [Central](https://repo.maven.apache.org/maven2/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261206/spring-ai-bom-2.1.1-jdk25-preview-20261206.pom) · [阿里云](https://maven.aliyun.com/repository/public/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261206/spring-ai-bom-2.1.1-jdk25-preview-20261206.pom) |
+| `main-jdk17` | Boot 3.5.15／JDK 17、25 | `2.1.1-jdk17-preview-20261206` | [Central](https://repo.maven.apache.org/maven2/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206/spring-ai-bom-2.1.1-jdk17-preview-20261206.pom) · [阿里云](https://maven.aliyun.com/repository/public/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206/spring-ai-bom-2.1.1-jdk17-preview-20261206.pom) |
+| `main-jdk8` | Boot 2.7.18／JDK 8 | `2.1.1-jdk8-preview-20261206` | [Central](https://repo.maven.apache.org/maven2/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261206/spring-ai-bom-2.1.1-jdk8-preview-20261206.pom) · [阿里云](https://maven.aliyun.com/repository/public/cn/iocoder/spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261206/spring-ai-bom-2.1.1-jdk8-preview-20261206.pom) |
 
-本分支的发版提交和变更见 [Git tag](https://github.com/yudaocode/yudao-spring-ai/tree/v2.1.1-jdk17-preview-20261205) 与 [CHANGELOG-YUDAO.md](CHANGELOG-YUDAO.md)。
+本分支的发版提交和变更见 [Git tag](https://github.com/yudaocode/yudao-spring-ai/tree/v2.1.1-jdk17-preview-20261206) 与 [CHANGELOG-YUDAO.md](CHANGELOG-YUDAO.md)。
 
 yudao-spring-ai 是 [Spring AI](https://github.com/spring-projects/spring-ai) 的芋道社区兼容维护版本，并非官方发布。主要为 **Spring Boot 2.x、Spring Boot 3.x** 项目回迁较新版本 Spring AI 的能力；`main` 保留 Spring Boot 4.x 版本线。
 
 `DeepSeekChatModel` 已支持把 `UserMessage` 图片序列化为 `image_url`。调用方可通过 `Media` 传入图片字节或模型服务可访问的 HTTP(S) URL。具体格式由模型接口决定，本次实测 DeepSeek Flash 两种格式均可用，Kimi K2.6、K3.1 Pro 使用内联 Base64 通过。版本和变更见 [变更日志](CHANGELOG-YUDAO.md)。
 
-开发分支支持用 `DeepSeekChatOptions.builder().extraBody(...)` 传入供应商扩展请求字段。例如，`Collections.singletonMap("thinking", Collections.singletonMap("type", "disabled"))` 可以覆盖思考设置。同步、流式和工具续调用复用参数合并。模型、消息、工具和流式控制字段由适配器管理。发布状态见 [变更日志](CHANGELOG-YUDAO.md)。
+支持用 `DeepSeekChatOptions.builder().extraBody(...)` 传入供应商扩展请求字段。例如，`Collections.singletonMap("thinking", Collections.singletonMap("type", "disabled"))` 可以覆盖思考设置。同步、流式和工具续调用复用参数合并。模型、消息、工具和流式控制字段由适配器管理。发布状态见 [变更日志](CHANGELOG-YUDAO.md)。
 
 ## 仓库与版本线
 
@@ -34,15 +34,15 @@ yudao-spring-ai 是 [Spring AI](https://github.com/spring-projects/spring-ai) �
 
 | 分支 | 已验证 Spring Boot | 运行 JDK | 源码开发版本 | Maven Central |
 | --- | --- | --- | --- | --- |
-| [`main`](https://github.com/yudaocode/yudao-spring-ai/tree/main) | 4.2.0 | 17+（业务消费使用25） | `2.1.1-jdk25-SNAPSHOT` | [2.1.1-jdk25-preview-20261205](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261205) |
-| [`main-jdk17`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk17) | 3.5.15 | 17+ | `2.1.1-jdk17-SNAPSHOT` | [2.1.1-jdk17-preview-20261205](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261205) |
-| [`main-jdk8`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk8) | 2.7.18 | 8+ | `2.1.1-jdk8-SNAPSHOT` | [2.1.1-jdk8-preview-20261205](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261205) |
+| [`main`](https://github.com/yudaocode/yudao-spring-ai/tree/main) | 4.2.0 | 17+（业务消费使用25） | `2.1.1-jdk25-SNAPSHOT` | [2.1.1-jdk25-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261206) |
+| [`main-jdk17`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk17) | 3.5.15 | 17+ | `2.1.1-jdk17-SNAPSHOT` | [2.1.1-jdk17-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206) |
+| [`main-jdk8`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk8) | 2.7.18 | 8+ | `2.1.1-jdk8-SNAPSHOT` | [2.1.1-jdk8-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261206) |
 
 版本保留上游源码基线编号，以 JDK 路线隔离 Boot 依赖；发布时追加北京时间日期，不增加同日序号。当前分支：**`main-jdk17`**。
 
 Maven groupId 为 **`cn.iocoder.spring-ai`**，artifactId 和 Java 包名沿用官方。同一个应用只选择一条版本线，同一项目的模块使用同一版本；替换已有依赖时，也要移除对应官方 groupId 下的同类模块，避免重复类。
 
-Boot 3 / JDK 17 兼容版 [2.1.1-jdk17-preview-20261205](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261205) 已发布到 Maven Central。宿主可直接使用下面的 Maven 坐标。源码开发版本 `2.1.1-jdk17-SNAPSHOT` 可用于本地开发。
+Boot 3 / JDK 17 兼容版 [2.1.1-jdk17-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206) 已发布到 Maven Central。宿主可直接使用下面的 Maven 坐标。源码开发版本 `2.1.1-jdk17-SNAPSHOT` 可用于本地开发。
 
 ## 如何使用
 
@@ -50,7 +50,7 @@ Boot 3 / JDK 17 兼容版 [2.1.1-jdk17-preview-20261205](https://central.sonatyp
 
 ```xml
 <properties>
-    <yudao-spring-ai.version>2.1.1-jdk17-preview-20261205</yudao-spring-ai.version>
+    <yudao-spring-ai.version>2.1.1-jdk17-preview-20261206</yudao-spring-ai.version>
 </properties>
 <dependencyManagement>
     <dependencies>
