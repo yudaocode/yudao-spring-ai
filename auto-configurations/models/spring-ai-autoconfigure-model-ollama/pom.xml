@@ -1,131 +1,167 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
-	<modelVersion>4.0.0</modelVersion>
-	<parent>
-		<groupId>cn.iocoder.spring-ai</groupId>
-		<artifactId>spring-ai-parent</artifactId>
-		<version>2.1.1-jdk25-SNAPSHOT</version>
-		<relativePath>../../../pom.xml</relativePath>
-	</parent>
-	<artifactId>spring-ai-autoconfigure-model-ollama</artifactId>
-	<packaging>jar</packaging>
-	<name>Spring AI Ollama Auto Configuration</name>
-	<description>Spring AI Ollama Auto Configuration</description>
-	<url>https://github.com/spring-projects/spring-ai</url>
-
-	<dependencies>
-
-		<!-- Spring AI dependencies -->
-
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-ollama</artifactId>
-			<version>${project.parent.version}</version>
-			<optional>true</optional>
-		</dependency>
-
-		<!-- Spring AI auto configurations -->
-
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-autoconfigure-retry</artifactId>
-			<version>${project.parent.version}</version>
-		</dependency>
-
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-autoconfigure-model-tool</artifactId>
-			<version>${project.parent.version}</version>
-		</dependency>
-
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-autoconfigure-model-chat-observation</artifactId>
-			<version>${project.parent.version}</version>
-		</dependency>
-
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-autoconfigure-model-embedding-observation</artifactId>
-			<version>${project.parent.version}</version>
-		</dependency>
-
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-autoconfigure-model-decision-observation</artifactId>
-			<version>${project.parent.version}</version>
-		</dependency>
-
-		<!-- Boot dependencies -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-restclient</artifactId>
-			<optional>true</optional>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-webclient</artifactId>
-			<optional>true</optional>
-		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-configuration-processor</artifactId>
-			<optional>true</optional>
-		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-autoconfigure-processor</artifactId>
-			<optional>true</optional>
-		</dependency>
-
-		<!-- Test dependencies -->
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-test</artifactId>
-			<version>${project.parent.version}</version>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.mockito</groupId>
-			<artifactId>mockito-core</artifactId>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>testcontainers-junit-jupiter</artifactId>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>testcontainers-ollama</artifactId>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>tools.jackson.module</groupId>
-			<artifactId>jackson-module-kotlin</artifactId>
-			<scope>test</scope>
-		</dependency>
-	</dependencies>
-
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.jetbrains.kotlin</groupId>
-				<artifactId>kotlin-maven-plugin</artifactId>
-			</plugin>
-		</plugins>
-	</build>
-
+<?xml version='1.0' encoding='utf-8'?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>cn.iocoder.spring-ai</groupId>
+        <artifactId>spring-ai-parent</artifactId>
+        <version>2.1.1-jdk25-preview-20261205</version>
+        <relativePath>../../../pom.xml</relativePath>
+    </parent>
+    <artifactId>spring-ai-autoconfigure-model-ollama</artifactId>
+    <packaging>jar</packaging>
+    <name>Spring AI Ollama Auto Configuration</name>
+    <description>Spring AI Ollama Auto Configuration</description>
+    <dependencies>
+        <!-- Spring AI dependencies -->
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-ollama</artifactId>
+            <version>${project.parent.version}</version>
+            <optional>true</optional>
+        </dependency>
+        <!-- Spring AI auto configurations -->
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-autoconfigure-retry</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-autoconfigure-model-tool</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-autoconfigure-model-chat-observation</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-autoconfigure-model-embedding-observation</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-autoconfigure-model-decision-observation</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <!-- Boot dependencies -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webclient</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!-- Test dependencies -->
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-test</artifactId>
+            <version>${project.parent.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-ollama</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.module</groupId>
+            <artifactId>jackson-module-kotlin</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+    <url>https://github.com/yudaocode/yudao-spring-ai/tree/v2.1.1-jdk25-preview-20261205</url>
+    <licenses>
+        <license>
+            <name>Apache 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <id>mpollack</id>
+            <name>Mark Pollack</name>
+            <roles>
+                <role>founder</role>
+            </roles>
+        </developer>
+        <developer>
+            <id>tzolov</id>
+            <name>Christian Tzolov</name>
+            <email>christian tzolov at broadcom.com</email>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+            <roles>
+                <role>lead</role>
+            </roles>
+        </developer>
+        <developer>
+            <id>ilayaperumalg</id>
+            <name>Ilayaperumal Gopinathan</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+        <developer>
+            <id>sobychacko</id>
+            <name>Soby Chacko</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+        <developer>
+            <id>ericbottard</id>
+            <name>Eric Bottard</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+        <developer>
+            <id>sdeleuze</id>
+            <name>Sébastien Deleuze</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git:https://github.com/yudaocode/yudao-spring-ai.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/yudaocode/yudao-spring-ai.git</developerConnection>
+        <url>https://github.com/yudaocode/yudao-spring-ai/tree/v2.1.1-jdk25-preview-20261205</url>
+        <tag>v2.1.1-jdk25-preview-20261205</tag>
+    </scm>
 </project>
