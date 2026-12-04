@@ -17,6 +17,8 @@
 package org.springframework.ai.deepseek;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -142,6 +144,8 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 	 */
 	private final @Nullable ReasoningEffort reasoningEffort;
 
+	private final Map<String, Object> extraBody;
+
 	/**
 	 * Tool Function Callbacks to register with the ChatModel.
 	 * For Prompt Options the toolCallbacks are automatically enabled for the duration of the prompt execution.
@@ -159,6 +163,17 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 			@Nullable Boolean logprobs, @Nullable Integer topLogprobs, @Nullable List<DeepSeekApi.FunctionTool> tools,
 			@Nullable Object toolChoice, @Nullable Thinking thinking, @Nullable ReasoningEffort reasoningEffort,
 			@Nullable List<ToolCallback> toolCallbacks, @Nullable Map<String, Object> toolContext) {
+		this(model, frequencyPenalty, maxTokens, presencePenalty, responseFormat, stop, temperature, topP, logprobs,
+				topLogprobs, tools, toolChoice, thinking, reasoningEffort, toolCallbacks, toolContext, null);
+	}
+
+	private DeepSeekChatOptions(@Nullable String model, @Nullable Double frequencyPenalty,
+			@Nullable Integer maxTokens, @Nullable Double presencePenalty, @Nullable ResponseFormat responseFormat,
+			@Nullable List<String> stop, @Nullable Double temperature, @Nullable Double topP,
+			@Nullable Boolean logprobs, @Nullable Integer topLogprobs, @Nullable List<DeepSeekApi.FunctionTool> tools,
+			@Nullable Object toolChoice, @Nullable Thinking thinking, @Nullable ReasoningEffort reasoningEffort,
+			@Nullable List<ToolCallback> toolCallbacks, @Nullable Map<String, Object> toolContext,
+			@Nullable Map<String, Object> extraBody) {
 		this.model = model != null ? model : DeepSeekApi.DEFAULT_CHAT_MODEL.getValue();
 		this.frequencyPenalty = frequencyPenalty;
 		this.maxTokens = maxTokens;
@@ -173,8 +188,29 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 		this.toolChoice = toolChoice;
 		this.thinking = thinking;
 		this.reasoningEffort = reasoningEffort;
+		this.extraBody = extraBody != null ? copyObject(extraBody) : Collections.emptyMap();
 		this.toolCallbacks = toolCallbacks != null ? List.copyOf(toolCallbacks) : null;
 		this.toolContext = toolContext != null ? Map.copyOf(toolContext) : null;
+	}
+
+	private static Map<String, Object> copyObject(Map<?, ?> fields) {
+		Map<String, Object> copy = new LinkedHashMap<>();
+		fields.forEach((key, value) -> copy.put((String) key, copyValue(value)));
+		return Collections.unmodifiableMap(copy);
+	}
+
+	private static @Nullable Object copyValue(@Nullable Object value) {
+		if (value instanceof Map<?, ?> fields) {
+			return copyObject(fields);
+		}
+		if (value instanceof List<?> values) {
+			List<Object> copy = new ArrayList<>(values.size());
+			for (Object item : values) {
+				copy.add(copyValue(item));
+			}
+			return Collections.unmodifiableList(copy);
+		}
+		return value;
 	}
 
 	public static Builder builder() {
@@ -240,6 +276,13 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 		return this.reasoningEffort;
 	}
 
+	/**
+	 * Return the extra JSON fields to merge into the chat request.
+	 */
+	public Map<String, Object> getExtraBody() {
+		return this.extraBody;
+	}
+
 	@Override
 	public @Nullable List<ToolCallback> getToolCallbacks() {
 		return this.toolCallbacks;
@@ -285,14 +328,15 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 			.tools(this.tools)
 			.toolChoice(this.toolChoice)
 			.thinking(this.thinking)
-			.reasoningEffort(this.reasoningEffort);
+			.reasoningEffort(this.reasoningEffort)
+			.extraBody(this.extraBody);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(this.model, this.frequencyPenalty, this.logprobs, this.topLogprobs, this.maxTokens,
 				this.presencePenalty, this.responseFormat, this.stop, this.temperature, this.topP, this.tools,
-				this.toolChoice, this.thinking, this.reasoningEffort, this.toolCallbacks, this.toolContext);
+				this.toolChoice, this.thinking, this.reasoningEffort, this.toolCallbacks, this.toolContext, this.extraBody);
 	}
 
 	@Override
@@ -314,7 +358,8 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 				&& Objects.equals(this.thinking, other.thinking)
 				&& Objects.equals(this.reasoningEffort, other.reasoningEffort)
 				&& Objects.equals(this.toolCallbacks, other.toolCallbacks)
-				&& Objects.equals(this.toolContext, other.toolContext);
+				&& Objects.equals(this.toolContext, other.toolContext)
+				&& Objects.equals(this.extraBody, other.extraBody);
 	}
 
 	// public Builder class exposed to users. Avoids having to deal with noisy generic
@@ -330,6 +375,7 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 		public B clone() {
 			B copy = super.clone();
 			copy.tools = this.tools == null ? null : new ArrayList<>(this.tools);
+			copy.extraBody = this.extraBody == null ? null : new LinkedHashMap<>(this.extraBody);
 			return copy;
 		}
 
@@ -346,6 +392,20 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 		protected @Nullable Thinking thinking;
 
 		protected @Nullable ReasoningEffort reasoningEffort;
+
+		protected @Nullable Map<String, Object> extraBody;
+
+		/**
+		 * Apply vendor-specific JSON fields to the request. Fields such as
+		 * {@code thinking} and {@code reasoning_effort} can override typed options.
+		 * The adapter owns the model, messages, streaming and tool fields.
+		 * @param extraBody the extra JSON fields, or null to unset
+		 * @return this builder
+		 */
+		public B extraBody(@Nullable Map<String, Object> extraBody) {
+			this.extraBody = extraBody;
+			return self();
+		}
 
 		public B model(DeepSeekApi.@Nullable ChatModel deepseekAiChatModel) {
 			if (deepseekAiChatModel == null) {
@@ -447,6 +507,14 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 				if (that.reasoningEffort != null) {
 					this.reasoningEffort = that.reasoningEffort;
 				}
+				if (that.extraBody != null) {
+					Map<String, Object> merged = new LinkedHashMap<>();
+					if (this.extraBody != null) {
+						merged.putAll(this.extraBody);
+					}
+					merged.putAll(that.extraBody);
+					this.extraBody = merged;
+				}
 			}
 			return self();
 		}
@@ -456,7 +524,7 @@ public class DeepSeekChatOptions implements ToolCallingChatOptions {
 			return new DeepSeekChatOptions(this.model, this.frequencyPenalty, this.maxTokens, this.presencePenalty,
 					this.responseFormat, this.stopSequences, this.temperature, this.topP, this.logprobs,
 					this.topLogprobs, this.tools, this.toolChoice, this.thinking, this.reasoningEffort,
-					this.toolCallbacks, this.toolContext);
+					this.toolCallbacks, this.toolContext, this.extraBody);
 		}
 
 	}

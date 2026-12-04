@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -60,6 +61,9 @@ public class DeepSeekApi {
 	private static final JsonHelper jsonHelper = new JsonHelper();
 
 	public static final DeepSeekApi.ChatModel DEFAULT_CHAT_MODEL = ChatModel.DEEPSEEK_V4_FLASH;
+
+	private static final Set<String> MANAGED_REQUEST_FIELDS = Set.of("model", "messages", "stream", "stream_options",
+			"tools", "tool_choice");
 
 	private static final Predicate<String> SSE_DONE_PREDICATE = "[DONE]"::equals;
 
@@ -137,13 +141,25 @@ public class DeepSeekApi {
 	 * and headers.
 	 */
 	public ResponseEntity<ChatCompletion> chatCompletionEntity(ChatCompletionRequest chatRequest) {
+		return chatCompletionEntity(chatRequest, Map.of());
+	}
+
+	/**
+	 * Create a synchronous response with provider-specific JSON fields merged into the
+	 * request.
+	 * @param chatRequest the chat completion request
+	 * @param extraBody the extra JSON fields
+	 * @return the completion and HTTP metadata
+	 */
+	public ResponseEntity<ChatCompletion> chatCompletionEntity(ChatCompletionRequest chatRequest,
+			Map<String, Object> extraBody) {
 
 		Assert.notNull(chatRequest, "The request body can not be null.");
 		Assert.isTrue(Boolean.FALSE.equals(chatRequest.stream()), "Request must set the stream property to false.");
 
 		return this.restClient.post()
 			.uri(this.getEndpoint(chatRequest))
-			.body(chatRequest)
+			.body(requestBody(chatRequest, extraBody))
 			.retrieve()
 			.toEntity(ChatCompletion.class);
 	}
@@ -234,9 +250,22 @@ public class DeepSeekApi {
 	 * @return Returns a {@link Flux} stream of the chat completion chunks.
 	 * @since 2.1.0
 	 */
-	@SuppressWarnings("NullAway")
 	public Flux<ChatCompletionChunk> chatCompletionStreamRaw(ChatCompletionRequest chatRequest,
 			HttpHeaders additionalHttpHeader) {
+		return chatCompletionStreamRaw(chatRequest, additionalHttpHeader, Map.of());
+	}
+
+	/**
+	 * Stream raw completion chunks with provider-specific JSON fields merged into the
+	 * request.
+	 * @param chatRequest the chat completion request
+	 * @param additionalHttpHeader additional HTTP headers
+	 * @param extraBody the extra JSON fields
+	 * @return the raw completion chunks
+	 */
+	@SuppressWarnings("NullAway")
+	public Flux<ChatCompletionChunk> chatCompletionStreamRaw(ChatCompletionRequest chatRequest,
+			HttpHeaders additionalHttpHeader, Map<String, Object> extraBody) {
 
 		Assert.notNull(chatRequest, "The request body can not be null.");
 		Assert.isTrue(Boolean.TRUE.equals(chatRequest.stream()), "Request must set the stream property to true.");
@@ -244,7 +273,7 @@ public class DeepSeekApi {
 		return this.webClient.post()
 			.uri(this.getEndpoint(chatRequest))
 			.headers(headers -> headers.addAll(HttpHeaders.readOnlyHttpHeaders(additionalHttpHeader)))
-			.body(Mono.just(chatRequest), ChatCompletionRequest.class)
+			.bodyValue(requestBody(chatRequest, extraBody))
 			.retrieve()
 			.bodyToFlux(String.class)
 			// cancels the flux stream after the "[DONE]" is received.
@@ -252,6 +281,16 @@ public class DeepSeekApi {
 			// filters out the "[DONE]" message.
 			.filter(SSE_DONE_PREDICATE.negate())
 			.mapNotNull(content -> jsonHelper.fromJson(content, ChatCompletionChunk.class));
+	}
+
+	private Object requestBody(ChatCompletionRequest request, Map<String, Object> extraBody) {
+		if (extraBody.isEmpty()) {
+			return request;
+		}
+		for (String field : extraBody.keySet()) {
+			Assert.isTrue(!MANAGED_REQUEST_FIELDS.contains(field), () -> "Cannot override managed field: " + field);
+		}
+		return jsonHelper.mergePatch(request, extraBody);
 	}
 
 	private String getEndpoint(ChatCompletionRequest request) {
