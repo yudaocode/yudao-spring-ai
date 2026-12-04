@@ -1,8 +1,10 @@
 # 芋道兼容版变更日志
 
-## 未发布
+## 2.1.1-jdk8-preview-20261206
 
+- 目标环境为 Spring Boot 2.7.18 和 JDK 8。
 - 为 `DeepSeekChatOptions` 增加 `extraBody`，让复用 DeepSeek 适配器的供应商可传自定义思考参数。同步和流式请求使用同一套 JSON 合并逻辑。
+- 上游提交 `1a48a5b0e7d2`，兼容分支提交 `76f0cee66dc6`。
 
 ## 2.1.1-jdk8-preview-20261205
 

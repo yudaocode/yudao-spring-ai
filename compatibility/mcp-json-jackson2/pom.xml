@@ -1,55 +1,106 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version='1.0' encoding='utf-8'?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
-	<modelVersion>4.0.0</modelVersion>
-	<parent>
-		<groupId>cn.iocoder.spring-ai</groupId>
-		<artifactId>spring-ai-parent</artifactId>
-		<version>2.1.1-jdk8-SNAPSHOT</version>
-		<relativePath>../../pom.xml</relativePath>
-	</parent>
-	<artifactId>spring-ai-mcp-json-jackson2-compat</artifactId>
-	<name>spring-ai-mcp-json-jackson2-compat (Java 8 source port)</name>
-	<licenses>
-		<license>
-			<name>MIT License</name>
-			<url>https://opensource.org/license/mit</url>
-		</license>
-	</licenses>
-	<dependencies>
-		<dependency>
-			<groupId>cn.iocoder.spring-ai</groupId>
-			<artifactId>spring-ai-mcp-core-compat</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>com.fasterxml.jackson.core</groupId>
-			<artifactId>jackson-databind</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>com.networknt</groupId>
-			<artifactId>json-schema-validator</artifactId>
-			<exclusions>
-				<exclusion>
-					<groupId>com.ethlo.time</groupId>
-					<artifactId>itu</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-	</dependencies>
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>io.spring.javaformat</groupId>
-				<artifactId>spring-javaformat-maven-plugin</artifactId>
-				<version>0.0.47</version>
-				<configuration>
-					<skip>true</skip>
-				</configuration>
-			</plugin>
-		</plugins>
-	</build>
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>cn.iocoder.spring-ai</groupId>
+        <artifactId>spring-ai-parent</artifactId>
+        <version>2.1.1-jdk8-preview-20261206</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <artifactId>spring-ai-mcp-json-jackson2-compat</artifactId>
+    <name>spring-ai-mcp-json-jackson2-compat (Java 8 source port)</name>
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
+    <dependencies>
+        <dependency>
+            <groupId>cn.iocoder.spring-ai</groupId>
+            <artifactId>spring-ai-mcp-core-compat</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.ethlo.time</groupId>
+                    <artifactId>itu</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.spring.javaformat</groupId>
+                <artifactId>spring-javaformat-maven-plugin</artifactId>
+                <version>0.0.47</version>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+    <description>spring-ai-mcp-json-jackson2-compat (Java 8 source port)</description>
+    <url>https://github.com/yudaocode/yudao-spring-ai/tree/v2.1.1-jdk8-preview-20261206</url>
+    <developers>
+        <developer>
+            <id>mpollack</id>
+            <name>Mark Pollack</name>
+            <roles>
+                <role>founder</role>
+            </roles>
+        </developer>
+        <developer>
+            <id>tzolov</id>
+            <name>Christian Tzolov</name>
+            <email>christian tzolov at broadcom.com</email>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+            <roles>
+                <role>lead</role>
+            </roles>
+        </developer>
+        <developer>
+            <id>ilayaperumalg</id>
+            <name>Ilayaperumal Gopinathan</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+        <developer>
+            <id>sobychacko</id>
+            <name>Soby Chacko</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+        <developer>
+            <id>ericbottard</id>
+            <name>Eric Bottard</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+        <developer>
+            <id>sdeleuze</id>
+            <name>Sébastien Deleuze</name>
+            <organization>Broadcom</organization>
+            <organizationUrl>http://www.spring.io</organizationUrl>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git:https://github.com/yudaocode/yudao-spring-ai.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/yudaocode/yudao-spring-ai.git</developerConnection>
+        <url>https://github.com/yudaocode/yudao-spring-ai/tree/v2.1.1-jdk8-preview-20261206</url>
+        <tag>v2.1.1-jdk8-preview-20261206</tag>
+    </scm>
 </project>
