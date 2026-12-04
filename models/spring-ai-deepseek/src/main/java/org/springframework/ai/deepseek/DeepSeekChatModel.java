@@ -76,6 +76,7 @@ import org.springframework.ai.retry.RetryUtils;
 import org.springframework.ai.support.UsageCalculator;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.core.retry.RetryTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
@@ -186,6 +187,7 @@ public class DeepSeekChatModel implements ChatModel {
 	private ChatResponse internalCall(Prompt prompt, @Nullable ChatResponse previousChatResponse) {
 
 		ChatCompletionRequest request = createRequest(prompt, false);
+		Map<String, Object> extraBody = requestOptions(prompt).getExtraBody();
 
 		ChatModelObservationContext observationContext = ChatModelObservationContext.builder()
 			.prompt(prompt)
@@ -198,7 +200,8 @@ public class DeepSeekChatModel implements ChatModel {
 			.observe(() -> {
 
 				ResponseEntity<ChatCompletion> completionEntity = RetryUtils.execute(this.retryTemplate,
-						() -> this.deepSeekApi.chatCompletionEntity(request));
+						() -> extraBody.isEmpty() ? this.deepSeekApi.chatCompletionEntity(request)
+								: this.deepSeekApi.chatCompletionEntity(request, extraBody));
 
 				var chatCompletion = completionEntity.getBody();
 
@@ -257,7 +260,10 @@ public class DeepSeekChatModel implements ChatModel {
 			ChatCompletionRequest request = createRequest(prompt, true);
 
 			// The raw chunks, so that the tool call argument deltas can be streamed too
-			Flux<DeepSeekApi.ChatCompletionChunk> completionChunks = this.deepSeekApi.chatCompletionStreamRaw(request);
+			Map<String, Object> extraBody = requestOptions(prompt).getExtraBody();
+			Flux<DeepSeekApi.ChatCompletionChunk> completionChunks = extraBody.isEmpty()
+					? this.deepSeekApi.chatCompletionStreamRaw(request)
+					: this.deepSeekApi.chatCompletionStreamRaw(request, new HttpHeaders(), extraBody);
 
 			StreamAccumulator streamAccumulator = new StreamAccumulator();
 
@@ -627,9 +633,7 @@ public class DeepSeekChatModel implements ChatModel {
 			.messages(chatCompletionMessages)
 			.stream(stream);
 
-		DeepSeekChatOptions options = (DeepSeekChatOptions) prompt.getOptions();
-		Assert.state(options != null, "requestOptions must not be null");
-
+		DeepSeekChatOptions options = requestOptions(prompt);
 		validateThinkingParameters(options);
 
 		if (options.getModel() != null) {
@@ -682,6 +686,12 @@ public class DeepSeekChatModel implements ChatModel {
 		}
 
 		return requestBuilder.build();
+	}
+
+	private static DeepSeekChatOptions requestOptions(Prompt prompt) {
+		DeepSeekChatOptions options = (DeepSeekChatOptions) prompt.getOptions();
+		Assert.state(options != null, "requestOptions must not be null");
+		return options;
 	}
 
 	/**

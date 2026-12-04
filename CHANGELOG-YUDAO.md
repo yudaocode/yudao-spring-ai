@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 为 `DeepSeekChatOptions` 增加 `extraBody`，让复用 DeepSeek 适配器的供应商可传自定义思考参数。同步和流式请求使用同一套 JSON 合并逻辑。
 - 修复 `DeepSeekChatModel` 的同步和流式请求遗漏 `UserMessage` 图片的问题。图片字节会编码成 Base64 data URL，也可传入公开 HTTP(S) 图片 URL。保留已有的文本、工具调用和推理内容处理。
 
 ## 2.1.1-jdk25-preview-20261202

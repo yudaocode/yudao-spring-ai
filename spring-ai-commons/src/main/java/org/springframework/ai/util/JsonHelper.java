@@ -18,6 +18,7 @@ package org.springframework.ai.util;
 
 import java.lang.reflect.Type;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -178,6 +179,41 @@ public class JsonHelper {
 	public Map<String, Object> convertToMap(Object object) {
 		Assert.notNull(object, "object cannot be null");
 		return this.jsonMapper.convertValue(object, MAP_TYPE_REF);
+	}
+
+	/**
+	 * Convert a JSON object to a map and apply an RFC 7396 JSON Merge Patch.
+	 * Nested objects merge, arrays replace, and null entries remove keys.
+	 * Neither input is modified.
+	 * @param object the object to convert
+	 * @param patch the JSON object containing the changes
+	 * @return the merged fields
+	 */
+	public Map<String, Object> mergePatch(Object object, Map<String, Object> patch) {
+		Map<String, Object> result = convertToMap(object);
+		mergeObject(result, convertToMap(patch));
+		return result;
+	}
+
+	private static void mergeObject(Map<String, Object> target, Map<?, ?> patch) {
+		for (Map.Entry<?, ?> field : patch.entrySet()) {
+			String key = (String) field.getKey();
+			Object value = field.getValue();
+			if (value == null) {
+				target.remove(key);
+			}
+			else if (value instanceof Map<?, ?> fields) {
+				Map<String, Object> nested = new LinkedHashMap<>();
+				if (target.get(key) instanceof Map<?, ?> existing) {
+					existing.forEach((name, existingValue) -> nested.put((String) name, existingValue));
+				}
+				mergeObject(nested, fields);
+				target.put(key, nested);
+			}
+			else {
+				target.put(key, value);
+			}
+		}
 	}
 
 	/**
