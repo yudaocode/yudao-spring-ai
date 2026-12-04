@@ -3,7 +3,12 @@
 ## 未发布
 
 - 为 `DeepSeekChatOptions` 增加 `extraBody`，让复用 DeepSeek 适配器的供应商可传自定义思考参数。同步和流式请求使用同一套 JSON 合并逻辑。
+
+## 2.1.1-jdk8-preview-20261205
+
+- 目标环境为 Spring Boot 2.7.18 和 JDK 8。
 - 修复 `DeepSeekChatModel` 的同步和流式请求遗漏 `UserMessage` 图片的问题。图片字节会编码成 Base64 data URL，也可传入公开 HTTP(S) 图片 URL。保留已有的文本、工具调用和推理内容处理。
+- 上游提交 `1a48a5b0e7d2`，兼容分支提交 `7e6029a1c4a6`。
 
 ## 2.1.1-jdk8-preview-20261202
 - 目标环境为 Spring Boot 2.7.18 和 JDK 8。
