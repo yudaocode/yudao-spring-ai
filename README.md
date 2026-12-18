@@ -1,5 +1,7 @@
 <!-- YUDAO-COMPATIBILITY-INTRO-BEGIN -->
 
+本发布标签的 Maven BOM 为 `cn.iocoder.spring-ai:spring-ai-bom:2.1.2-jdk25-preview-20261218`。
+
 Boot 4 / JDK 25 全量回归（2026-12-18）默认 186 个模块一次完成 clean install，8,076 项通过、17 项跳过。
 
 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk25-SNAPSHOT`。本分支使用 Spring Boot 4.2.1，在 JDK 25 上通过 144 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。公开制品仍见下方发版记录。
