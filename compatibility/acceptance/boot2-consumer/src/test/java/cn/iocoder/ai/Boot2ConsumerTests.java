@@ -62,6 +62,15 @@ class Boot2ConsumerTests {
     }
 
     @Test
+    void keepsOpenAiErrorHandlingAndHttpDependenciesOnJava8() throws Exception {
+        assertNotNull(Class.forName("io.micrometer.core.instrument.observation.MeterObservationHandler"));
+        assertNotNull(Class.forName("kotlin.jvm.optionals.OptionalsKt"));
+        assertEquals("2.1.21", kotlin.KotlinVersion.CURRENT.toString());
+        assertEquals("4.12.0", okhttp3.OkHttp.VERSION);
+        assertEquals(1, Collections.list(getClass().getClassLoader().getResources("okio/Buffer.class")).size());
+    }
+
+    @Test
     void invokesChatClientSynchronouslyAndAsAStream() {
         ChatClient client = ChatClient.builder(new ReplyModel()).build();
         assertEquals("hello", client.prompt().user("question").call().content());

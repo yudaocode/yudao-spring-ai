@@ -9,6 +9,12 @@ Boot 2 / JDK 8 全量回归（2026-12-18）覆盖 204 个模块，修复后分�
 
 # yudao-spring-ai
 
+## 五库组合使用（开发分支，尚未发布）
+
+本分支的 `spring-ai-bom` 统一管理 OpenAI Java SDK 5.0.1。与 AgentScope 的 OpenAI、RAG 和 Decisions 扩展一起使用时，请移除宿主对 `openai-java-core` 4.x 的固定版本。直接使用 SDK 类型的代码需适配 5.x 的可选字段和必填字段访问器。以下已发布版本仍按原来的 SDK 构建。
+
+Boot 2 使用 Maven 手动导入多个 BOM 时，把 `spring-ai-bom` 放在 `spring-boot-dependencies` 前面。同一个依赖由多个 BOM 管理时，先导入的版本优先。可参考 [Java 8 独立消费工程](compatibility/acceptance/boot2-consumer/pom.xml)。检查依赖树中的 `micrometer-core` 为 1.15.12、`kotlin-stdlib` 为 2.1.21、OkHttp 为 4.12.0、Okio 为 3.6.0。Boot 2 默认的旧版本可能导致启动或处理 OpenAI HTTP 错误时缺类。
+
 ## Maven 最新发布（2026-12-18）
 
 按宿主环境选择 `cn.iocoder.spring-ai:spring-ai-bom` 版本。

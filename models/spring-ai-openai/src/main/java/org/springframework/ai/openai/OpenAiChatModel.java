@@ -299,7 +299,7 @@ public final class OpenAiChatModel implements ChatModel {
 						ChatCompletion chatCompletion = rawResponse.parse();
 						RateLimit rateLimit = OpenAiRateLimit.from(rawResponse.headers());
 
-						if (chatCompletion.choices().isEmpty()) {
+						if (chatCompletion.choicesOrThrow().isEmpty()) {
 							if (logger.isWarnEnabled()) {
 								logger.warn("No choices returned for prompt: " + prompt);
 							}
@@ -314,18 +314,18 @@ public final class OpenAiChatModel implements ChatModel {
 
 	private ChatResponse toChatResponse(ChatCompletion chatCompletion, ChatCompletionCreateParams request,
 			RateLimit rateLimit) {
-		List<Generation> generations = chatCompletion.choices()
+		List<Generation> generations = chatCompletion.choicesOrThrow()
 			.stream()
-			.map(choice -> buildGeneration(choice, choiceMetadata(chatCompletion.id(), choice), request, null))
+			.map(choice -> buildGeneration(choice, choiceMetadata(chatCompletion.idOrThrow(), choice), request, null))
 			.toList();
 		return new ChatResponse(generations,
 				chatResponseMetadataFrom(chatCompletion, currentUsage(chatCompletion), rateLimit));
 	}
 
 	private static Map<String, Object> choiceMetadata(String id, ChatCompletion.Choice choice) {
-		ChatCompletionMessage message = choice.message();
-		return Map.of("id", id, "role", roleOf(message), "index", choice.index(), "finishReason",
-				choice.finishReason().value().toString(), "refusal", message.refusal().orElse(""), "annotations",
+		ChatCompletionMessage message = choice.messageOrThrow();
+		return Map.of("id", id, "role", roleOf(message), "index", choice.indexOrThrow(), "finishReason",
+				choice.finishReasonOrThrow().value().toString(), "refusal", message.refusal().orElse(""), "annotations",
 				message.annotations().orElse((List) List.of(Map.of())), REASONING_CONTENT, getReasoningContent(choice));
 	}
 
@@ -454,13 +454,13 @@ public final class OpenAiChatModel implements ChatModel {
 	 */
 	private static @Nullable ChatResponse toolCallDeltaResponse(ChatCompletionChunk chunk,
 			StreamAccumulator streamAccumulator) {
-		String id = chunk.id();
+		String id = chunk.idOrThrow();
 		StreamingPartIndexer partIndexer = streamAccumulator.partIndexer(id);
 		List<Generation> generations = new ArrayList<>();
-		for (Choice choice : chunk.choices()) {
+		for (Choice choice : chunk.choicesOrThrow()) {
 			List<MessagePart> parts = new ArrayList<>();
-			for (ToolCall toolCall : choice.delta().toolCalls().orElse(List.of())) {
-				ToolCallPart delta = streamAccumulator.toolCallDelta(id, choice.index(), toolCall);
+			for (ToolCall toolCall : choice.deltaOrThrow().toolCalls().orElse(List.of())) {
+				ToolCallPart delta = streamAccumulator.toolCallDelta(id, choice.indexOrThrow(), toolCall);
 				if (delta != null) {
 					parts.add(partIndexer.stampToolCallDelta(delta));
 				}
@@ -468,7 +468,7 @@ public final class OpenAiChatModel implements ChatModel {
 			if (!parts.isEmpty()) {
 				generations.add(new Generation(AssistantMessage.builder()
 					.parts(parts)
-					.properties(Map.of("id", id, "index", choice.index()))
+					.properties(Map.of("id", id, "index", choice.indexOrThrow()))
 					.build()));
 			}
 		}
@@ -478,8 +478,8 @@ public final class OpenAiChatModel implements ChatModel {
 
 	private ChatResponse toStreamedChatResponse(ChatCompletion chatCompletion, ChatCompletionCreateParams request,
 			StreamAccumulator streamAccumulator) {
-		String id = chatCompletion.id();
-		List<Generation> generations = chatCompletion.choices()
+		String id = chatCompletion.idOrThrow();
+		List<Generation> generations = chatCompletion.choicesOrThrow()
 			.stream()
 			.map(choice -> buildGeneration(choice, streamedChoiceMetadata(id, choice, streamAccumulator), request,
 					streamAccumulator.partIndexer(id)))
@@ -492,13 +492,13 @@ public final class OpenAiChatModel implements ChatModel {
 
 	private static Map<String, Object> streamedChoiceMetadata(String id, ChatCompletion.Choice choice,
 			StreamAccumulator streamAccumulator) {
-		ChatCompletionMessage message = choice.message();
+		ChatCompletionMessage message = choice.messageOrThrow();
 		String role = streamAccumulator.role(id, message);
 		String accumulatedReasoning = streamAccumulator.accumulateReasoning(id, choice);
 		return Map.of("id", id, //
 				"role", role, //
-				"index", choice.index(), //
-				"finishReason", choice.finishReason().value(), //
+				"index", choice.indexOrThrow(), //
+				"finishReason", choice.finishReasonOrThrow().value(), //
 				"refusal", message.refusal().orElse(""), //
 				"annotations", message.annotations().orElseGet(List::of), //
 				REASONING_CONTENT, accumulatedReasoning //
@@ -512,7 +512,7 @@ public final class OpenAiChatModel implements ChatModel {
 	 */
 	private Generation buildGeneration(ChatCompletion.Choice choice, Map<String, Object> metadata,
 			ChatCompletionCreateParams request, @Nullable StreamingPartIndexer partIndexer) {
-		ChatCompletionMessage message = choice.message();
+		ChatCompletionMessage message = choice.messageOrThrow();
 		Map<String, String> toolCallAdditionalProperties = extractToolCallAdditionalProperties(message);
 		ChatCompletionAudio audioOutput = audioOutput(message, request);
 
@@ -540,11 +540,11 @@ public final class OpenAiChatModel implements ChatModel {
 		// An empty content has no text part: a tool-call answer or a reasoning-only
 		// chunk carries none, and the "" some servers stream next to every reasoning
 		// delta must not open a text part between two reasoning deltas.
-		String text = assistantText(choice.message(), audioOutput);
+		String text = assistantText(choice.messageOrThrow(), audioOutput);
 		if (StringUtils.hasLength(text)) {
 			parts.add(TextPart.of(text));
 		}
-		parts.addAll(toolCallParts(choice.message(), toolCallAdditionalProperties));
+		parts.addAll(toolCallParts(choice.messageOrThrow(), toolCallAdditionalProperties));
 		if (audioOutput != null) {
 			parts.add(MediaPart.of(audioMedia(audioOutput, request)));
 		}
@@ -569,7 +569,7 @@ public final class OpenAiChatModel implements ChatModel {
 	private static String assistantText(ChatCompletionMessage message, @Nullable ChatCompletionAudio audioOutput) {
 		String text = message.content().orElse("");
 		if (audioOutput != null && !StringUtils.hasText(text)) {
-			return audioOutput.transcript();
+			return audioOutput.transcriptOrThrow();
 		}
 		return text;
 	}
@@ -596,7 +596,7 @@ public final class OpenAiChatModel implements ChatModel {
 	 * OpenAI-compatible provider may send. {@code null} when there is none.
 	 */
 	static @Nullable String finishReason(ChatCompletion.Choice choice) {
-		ChatCompletion.Choice.FinishReason finishReason = choice.finishReason();
+		ChatCompletion.Choice.FinishReason finishReason = choice.finishReasonOrThrow();
 		if (finishReason.value() != ChatCompletion.Choice.FinishReason.Value._UNKNOWN) {
 			return finishReason.value().name();
 		}
@@ -610,10 +610,10 @@ public final class OpenAiChatModel implements ChatModel {
 	 * first.
 	 */
 	static FinishReasonCategory finishReasonCategory(ChatCompletion.Choice choice) {
-		if (StringUtils.hasText(choice.message().refusal().orElse(null))) {
+		if (StringUtils.hasText(choice.messageOrThrow().refusal().orElse(null))) {
 			return FinishReasonCategory.FILTERED;
 		}
-		return switch (choice.finishReason().value()) {
+		return switch (choice.finishReasonOrThrow().value()) {
 			case STOP -> FinishReasonCategory.COMPLETED;
 			case LENGTH -> FinishReasonCategory.TRUNCATED;
 			case TOOL_CALLS, FUNCTION_CALL -> FinishReasonCategory.TOOL_CALL;
@@ -631,8 +631,8 @@ public final class OpenAiChatModel implements ChatModel {
 			.finishReason(finishReason(choice))
 			.finishReasonCategory(finishReasonCategory(choice));
 		if (audioOutput != null) {
-			builder.metadata("audioId", audioOutput.id());
-			builder.metadata("audioExpiresAt", audioOutput.expiresAt());
+			builder.metadata("audioId", audioOutput.idOrThrow());
+			builder.metadata("audioExpiresAt", audioOutput.expiresAtOrThrow());
 		}
 		return builder.build();
 	}
@@ -646,16 +646,16 @@ public final class OpenAiChatModel implements ChatModel {
 		if (!request.audio().isPresent()) {
 			return null;
 		}
-		return message.audio().filter(audio -> StringUtils.hasText(audio.data())).orElse(null);
+		return message.audio().filter(audio -> StringUtils.hasText(audio.dataOrThrow())).orElse(null);
 	}
 
 	private static Media audioMedia(ChatCompletionAudio audioOutput, ChatCompletionCreateParams request) {
-		String mimeType = "audio/" + request.audio().orElseThrow().format().value().name().toLowerCase(Locale.ROOT);
-		byte[] audioData = Base64.getDecoder().decode(audioOutput.data());
+		String mimeType = "audio/" + request.audio().orElseThrow().formatOrThrow().value().name().toLowerCase(Locale.ROOT);
+		byte[] audioData = Base64.getDecoder().decode(audioOutput.dataOrThrow());
 		return Media.builder()
 			.mimeType(MimeTypeUtils.parseMimeType(mimeType))
 			.data(new ByteArrayResource(audioData))
-			.id(audioOutput.id())
+			.id(audioOutput.idOrThrow())
 			.build();
 	}
 
@@ -680,21 +680,30 @@ public final class OpenAiChatModel implements ChatModel {
 	 */
 	private static MessagePart toolCallPart(ChatCompletionMessageFunctionToolCall call,
 			Map<String, String> toolCallAdditionalProperties) {
-		String additionalProperties = toolCallAdditionalProperties.get(call.id());
+		String additionalProperties = toolCallAdditionalProperties.get(call.idOrThrow());
 		OpaquePayload payload = additionalProperties != null ? new OpaquePayload(CHAT_COMPLETIONS_PROVIDER,
 				PAYLOAD_TOOL_CALL_ADDITIONAL_PROPERTIES, additionalProperties) : null;
-		return new ToolCallPart(new AssistantMessage.ToolCall(call.id(), "function", call.function().name(),
-				call.function().arguments()), payload, Map.of());
+		return new ToolCallPart(new AssistantMessage.ToolCall(call.idOrThrow(), "function", call.functionOrThrow().nameOrThrow(),
+				call.functionOrThrow().argumentsOrThrow()), payload, Map.of());
+	}
+
+	// SDK 5 exposes all JSON fields. Only forward extensions when rebuilding a response.
+	private static Map<String, JsonValue> extraFields(Map<String, JsonValue> fields, String... known) {
+		Map<String, JsonValue> extra = new LinkedHashMap<>(fields);
+		for (String key : known) {
+			extra.remove(key);
+		}
+		return extra;
 	}
 
 	private Map<String, String> extractToolCallAdditionalProperties(ChatCompletionMessage message) {
 		Map<String, String> result = new LinkedHashMap<>();
 		message.toolCalls()
 			.ifPresent(toolCalls -> toolCalls.forEach(toolCall -> toolCall.function().ifPresent(functionToolCall -> {
-				Map<String, JsonValue> props = functionToolCall._additionalProperties();
+				Map<String, JsonValue> props = extraFields(functionToolCall._allProperties(), "id", "type", "function");
 				if (!CollectionUtils.isEmpty(props)) {
 					try {
-						result.put(functionToolCall.id(), objectMapper.writeValueAsString(props));
+						result.put(functionToolCall.idOrThrow(), objectMapper.writeValueAsString(props));
 					}
 					catch (JsonProcessingException ex) {
 						throw new RuntimeException(ex);
@@ -707,14 +716,19 @@ public final class OpenAiChatModel implements ChatModel {
 	private ChatResponseMetadata chatResponseMetadataFrom(ChatCompletion result, Usage usage, RateLimit rateLimit) {
 		Assert.notNull(result, "OpenAI ChatCompletion must not be null");
 		ChatResponseMetadata.Builder metadataBuilder = ChatResponseMetadata.builder()
-			.id(result.id())
+			.id(result.idOrThrow())
 			.usage(usage)
-			.model(result.model())
+			.model(result.modelOrThrow())
 			.rateLimit(rateLimit)
 			.keyValue("created", getCreated(result));
 
-		result._additionalProperties()
-			.forEach((key, jsonValue) -> metadataBuilder.keyValue(key, toMetadataValue(key, jsonValue)));
+		extraFields(result._allProperties(), "id", "choices", "created", "model", "object", "metadata",
+				"moderation", "service_tier", "system_fingerprint", "usage")
+			.forEach((key, jsonValue) -> {
+				if (!jsonValue.isNull()) {
+					metadataBuilder.keyValue(key, toMetadataValue(key, jsonValue));
+				}
+			});
 
 		return metadataBuilder.build();
 	}
@@ -747,7 +761,7 @@ public final class OpenAiChatModel implements ChatModel {
 	 */
 	private long getCreated(ChatCompletion result) {
 		try {
-			return result.created();
+			return result.createdOrThrow();
 		}
 		catch (OpenAIInvalidDataException ex) {
 			return 0L;
@@ -756,9 +770,9 @@ public final class OpenAiChatModel implements ChatModel {
 
 	private DefaultUsage getDefaultUsage(CompletionUsage usage) {
 		Long cacheRead = usage.promptTokensDetails().flatMap(details -> details.cachedTokens()).orElse(null);
-		return new DefaultUsage(toIntTokenCount("promptTokens", usage.promptTokens()),
-				toIntTokenCount("completionTokens", usage.completionTokens()),
-				toIntTokenCount("totalTokens", usage.totalTokens()), usage, cacheRead, null);
+		return new DefaultUsage(toIntTokenCount("promptTokens", usage.promptTokensOrThrow()),
+				toIntTokenCount("completionTokens", usage.completionTokensOrThrow()),
+				toIntTokenCount("totalTokens", usage.totalTokensOrThrow()), usage, cacheRead, null);
 	}
 
 	/**
@@ -1628,7 +1642,7 @@ public final class OpenAiChatModel implements ChatModel {
 	 * neither.
 	 */
 	private static String getReasoningContent(ChatCompletion.Choice choice) {
-		Map<String, JsonValue> additionalProperties = choice.message()._additionalProperties();
+		Map<String, JsonValue> additionalProperties = choice.messageOrThrow()._allProperties();
 		JsonValue reasoningContent = additionalProperties.get("reasoning_content");
 		if (reasoningContent == null) {
 			reasoningContent = additionalProperties.get("reasoning");
@@ -1683,7 +1697,7 @@ public final class OpenAiChatModel implements ChatModel {
 		}
 
 		String accumulateReasoning(String responseId, ChatCompletion.Choice choice) {
-			return this.reasoningByChoice.merge(responseId + ":" + choice.index(), getReasoningContent(choice),
+			return this.reasoningByChoice.merge(responseId + ":" + choice.indexOrThrow(), getReasoningContent(choice),
 					String::concat);
 		}
 
@@ -1746,26 +1760,26 @@ public final class OpenAiChatModel implements ChatModel {
 	static final class ChunkMerger {
 
 		static boolean hasToolCall(ChatCompletionChunk chunk) {
-			return !chunk.choices().isEmpty()
-					&& chunk.choices().get(0).delta().toolCalls().filter(toolCalls -> !toolCalls.isEmpty()).isPresent();
+			return !chunk.choicesOrThrow().isEmpty()
+					&& chunk.choicesOrThrow().get(0).deltaOrThrow().toolCalls().filter(toolCalls -> !toolCalls.isEmpty()).isPresent();
 		}
 
 		static boolean toolCallsDone(ChatCompletionChunk chunk) {
-			return !chunk.choices().isEmpty()
-					&& FinishReason.TOOL_CALLS == chunk.choices().get(0).finishReason().orElse(null);
+			return !chunk.choicesOrThrow().isEmpty()
+					&& FinishReason.TOOL_CALLS == chunk.choicesOrThrow().get(0).finishReason().orElse(null);
 		}
 
 		static ChatCompletionChunk mergeChunks(List<ChatCompletionChunk> chunks) {
 			ChatCompletionChunk.Builder builder = chunks.get(0).toBuilder();
 			Map<Long, Choice> choices = new LinkedHashMap<>();
-			chunks.get(0).choices().forEach(choice -> choices.put(choice.index(), choice));
+			chunks.get(0).choicesOrThrow().forEach(choice -> choices.put(choice.indexOrThrow(), choice));
 
 			for (int i = 1; i < chunks.size(); i++) {
 				ChatCompletionChunk chunk = chunks.get(i);
 				chunk.usage().ifPresent(builder::usage);
 				chunk.serviceTier().ifPresent(builder::serviceTier);
-				chunk.choices()
-					.forEach(choice -> choices.compute(choice.index(),
+				chunk.choicesOrThrow()
+					.forEach(choice -> choices.compute(choice.indexOrThrow(),
 							(ix, c) -> c == null ? choice : mergeChoices(c, choice)));
 			}
 			return builder.choices(new ArrayList<>(choices.values())).build();
@@ -1773,10 +1787,10 @@ public final class OpenAiChatModel implements ChatModel {
 
 		private static Choice mergeChoices(Choice c1, Choice c2) {
 			return Choice.builder()
-				.index(c1.index())
+				.index(c1.indexOrThrow())
 				.finishReason(org.springframework.ai.util.Java8Platform.optionalOr(c1.finishReason(), c2::finishReason))
 				.logprobs(org.springframework.ai.util.Java8Platform.optionalOr(c1.logprobs(), c2::logprobs))
-				.delta(mergeDeltas(c1.delta(), c2.delta()))
+				.delta(mergeDeltas(c1.deltaOrThrow(), c2.deltaOrThrow()))
 				.build();
 		}
 
@@ -1790,8 +1804,8 @@ public final class OpenAiChatModel implements ChatModel {
 					return tcs1;
 				}
 				Map<Long, ToolCall> mergedByIndex = new LinkedHashMap<>();
-				tcs1.forEach(tc -> mergedByIndex.merge(tc.index(), tc, ChunkMerger::mergeToolCalls));
-				tcs2.forEach(tc -> mergedByIndex.merge(tc.index(), tc, ChunkMerger::mergeToolCalls));
+				tcs1.forEach(tc -> mergedByIndex.merge(tc.indexOrThrow(), tc, ChunkMerger::mergeToolCalls));
+				tcs2.forEach(tc -> mergedByIndex.merge(tc.indexOrThrow(), tc, ChunkMerger::mergeToolCalls));
 				return List.copyOf(mergedByIndex.values());
 			}).orElse(List.of());
 
@@ -1813,7 +1827,7 @@ public final class OpenAiChatModel implements ChatModel {
 		}
 
 		private static Optional<String> stringProperty(Delta delta, String key) {
-			return Optional.ofNullable(delta._additionalProperties().get(key)).flatMap(JsonValue::asString);
+			return Optional.ofNullable(delta._allProperties().get(key)).flatMap(JsonValue::asString);
 		}
 
 		private static ToolCall mergeToolCalls(ToolCall previous, ToolCall current) {
@@ -1823,7 +1837,7 @@ public final class OpenAiChatModel implements ChatModel {
 				.collect(Collectors.joining());
 			return previous.toBuilder()
 				.id(firstWithText(previous.id(), current.id()))
-				.putAllAdditionalProperties(current._additionalProperties())
+				.putAllAdditionalProperties(extraFields(current._allProperties(), "index", "id", "type", "function"))
 				.function(previous.function()
 					.map(Function::toBuilder)
 					.orElseGet(Function::builder)
@@ -1844,25 +1858,25 @@ public final class OpenAiChatModel implements ChatModel {
 		 * Convert a ChatCompletionChunk into a ChatCompletion.
 		 */
 		static ChatCompletion chunkToChatCompletion(ChatCompletionChunk chunk) {
-			List<ChatCompletion.Choice> choices = chunk.choices().stream().map(ChunkMerger::toChoice).toList();
+			List<ChatCompletion.Choice> choices = chunk.choicesOrThrow().stream().map(ChunkMerger::toChoice).toList();
 
 			return ChatCompletion.builder()
-				.id(chunk.id())
+				.id(chunk.idOrThrow())
 				.choices(choices)
 				.created(getCreated(chunk))
-				.model(chunk.model())
+				.model(chunk.modelOrThrow())
 				.usage(chunk.usage()
 					.orElse(CompletionUsage.builder().promptTokens(0).completionTokens(0).totalTokens(0).build()))
-				.putAllAdditionalProperties(chunk._additionalProperties())
+				.putAllAdditionalProperties(extraFields(chunk._allProperties(), "id", "choices", "created", "model", "object", "service_tier", "system_fingerprint", "usage"))
 				.build();
 		}
 
 		private static ChatCompletion.Choice toChoice(Choice choice) {
 			return ChatCompletion.Choice.builder()
-				.index(choice.index())
+				.index(choice.indexOrThrow())
 				.finishReason(toFinishReason(choice))
 				.logprobs(toLogprobs(choice))
-				.message(toMessage(choice.delta()))
+				.message(toMessage(choice.deltaOrThrow()))
 				.build();
 		}
 
@@ -1889,7 +1903,7 @@ public final class OpenAiChatModel implements ChatModel {
 				.refusal(delta.refusal())
 				// Carry over provider-specific delta fields (e.g. reasoning_content)
 				// so they are readable on the message, as in the non-streaming path.
-				.putAllAdditionalProperties(delta._additionalProperties());
+				.putAllAdditionalProperties(extraFields(delta._allProperties(), "content", "role", "refusal", "function_call", "tool_calls", "audio"));
 			delta.toolCalls()
 				.ifPresent(toolCalls -> messageBuilder
 					.toolCalls(toolCalls.stream().map(ChunkMerger::toFunctionToolCall).toList()));
@@ -1906,7 +1920,7 @@ public final class OpenAiChatModel implements ChatModel {
 				.filter(StringUtils::hasText)
 				.orElseThrow(() -> new IllegalStateException("Tool call function name is missing"));
 			return ChatCompletionMessageToolCall.ofFunction(ChatCompletionMessageFunctionToolCall.builder()
-				.putAllAdditionalProperties(toolCall._additionalProperties())
+				.putAllAdditionalProperties(extraFields(toolCall._allProperties(), "index", "id", "type", "function"))
 				.id(id)
 				.function(ChatCompletionMessageFunctionToolCall.Function.builder()
 					.name(name)
@@ -1921,7 +1935,7 @@ public final class OpenAiChatModel implements ChatModel {
 		 */
 		private static long getCreated(ChatCompletionChunk chunk) {
 			try {
-				return chunk.created();
+				return chunk.createdOrThrow();
 			}
 			catch (OpenAIInvalidDataException ex) {
 				return 0L;

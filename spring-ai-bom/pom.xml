@@ -53,6 +53,13 @@
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
+				<groupId>com.openai</groupId>
+				<artifactId>openai-java-bom</artifactId>
+				<version>5.0.1</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
 				<groupId>cn.iocoder.spring-ai</groupId>
 				<artifactId>spring-ai-opensearch-client-compat</artifactId>
 				<version>${project.version}</version>
@@ -1047,6 +1054,14 @@
 				<groupId>com.fasterxml.jackson</groupId>
 				<artifactId>jackson-bom</artifactId>
 				<version>2.21.4</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<!-- Keep OkHttp on Okio 3 when Boot 2 also manages the HTTP client. -->
+			<dependency>
+				<groupId>com.squareup.okhttp3</groupId>
+				<artifactId>okhttp-bom</artifactId>
+				<version>4.12.0</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

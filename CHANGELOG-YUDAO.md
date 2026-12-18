@@ -1,5 +1,11 @@
 # 芋道兼容版变更日志
 
+## 未发布（2026-12-19）
+
+- 与 AgentScope 对齐 OpenAI Java SDK 5.0.1，适配聊天、流式工具调用、Responses、决策、音频、图像、向量与审核。保留供应商扩展字段，过滤 JSON 空值。
+- Boot 2 消费测试检查 Micrometer、Kotlin 和 OkHttp，避免引入两套 Okio。
+- Boot 2.7.18 / JDK 8 完成五库组合验证。OpenAI 模型和自动配置共 482 项测试通过。
+
 ## 2.1.2-jdk8-preview-20261218
 
 - 目标环境为 Spring Boot 2.7.18 和 JDK 8。
