@@ -124,7 +124,7 @@ class AnthropicChatModelIT {
 	}
 
 	@ParameterizedTest(name = "{0} : {displayName} ")
-	@ValueSource(strings = { "claude-sonnet-4-5" })
+	@ValueSource(strings = { "claude-sonnet-4-6" })
 	void roleTest(String modelName) {
 		UserMessage userMessage = new UserMessage(
 				"Tell me about 3 famous pirates from the Golden Age of Piracy and why they did.");
@@ -153,7 +153,7 @@ class AnthropicChatModelIT {
 		SystemPromptTemplate systemPromptTemplate = new SystemPromptTemplate(this.systemResource);
 		Message systemMessage = systemPromptTemplate.createMessage(Map.of("name", "Bob", "voice", "pirate"));
 		Prompt prompt = new Prompt(List.of(systemMessage, firstUserMessage),
-				AnthropicChatOptions.builder().model(Model.CLAUDE_SONNET_4_5).build());
+				AnthropicChatOptions.builder().model(Model.CLAUDE_SONNET_4_6).build());
 
 		ChatResponse response = this.chatModel.call(prompt);
 		assertThat(response.getResult().getOutput().getText()).containsAnyOf("Blackbeard", "Bartholomew");
@@ -231,7 +231,7 @@ class AnthropicChatModelIT {
 
 	@Test
 	void validateCallResponseMetadata() {
-		String model = Model.CLAUDE_SONNET_4_5.asString();
+		String model = Model.CLAUDE_SONNET_4_6.asString();
 		// @formatter:off
 		ChatResponse response = ChatClient.create(this.chatModel).prompt()
 				.options(AnthropicChatOptions.builder().model(model))
@@ -489,7 +489,7 @@ class AnthropicChatModelIT {
 
 	@Test
 	void validateStreamCallResponseMetadata() {
-		String model = Model.CLAUDE_SONNET_4_5.asString();
+		String model = Model.CLAUDE_SONNET_4_6.asString();
 		// @formatter:off
 		ChatResponse response = ChatClient.create(this.chatModel).prompt()
 				.options(AnthropicChatOptions.builder().model(model))
@@ -538,7 +538,7 @@ class AnthropicChatModelIT {
 		List<Message> messages = new ArrayList<>(List.of(userMessage));
 
 		var promptOptions = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.toolChoice(ToolChoice.ofAny(ToolChoiceAny.builder().build()))
 			.toolCallbacks(FunctionToolCallback.builder("getCurrentWeather", new MockWeatherService())
 				.description(
@@ -564,7 +564,7 @@ class AnthropicChatModelIT {
 		List<Message> messages = new ArrayList<>(List.of(userMessage));
 
 		var promptOptions = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.toolChoice(ToolChoice.ofTool(ToolChoiceTool.builder().name("getFunResponse").build()))
 			// A forced tool choice does not stop the model from also calling other tools
 			// in parallel; disable that so the forced tool is the only call.
@@ -602,7 +602,7 @@ class AnthropicChatModelIT {
 		List<Message> messages = new ArrayList<>(List.of(userMessage));
 
 		var promptOptions = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.toolChoice(ToolChoice.ofNone(ToolChoiceNone.builder().build()))
 			.toolCallbacks(FunctionToolCallback.builder("getCurrentWeather", new MockWeatherService())
 				.description(
@@ -654,7 +654,7 @@ class AnthropicChatModelIT {
 				"Are there an infinite number of prime numbers such that n mod 4 == 3?");
 
 		var promptOptions = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(16000)
 			.thinkingEnabled(10000L)
 			.build();
@@ -687,7 +687,7 @@ class AnthropicChatModelIT {
 				"Are there an infinite number of prime numbers such that n mod 4 == 3?");
 
 		var promptOptions = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(16000)
 			.thinkingEnabled(10000L)
 			.build();
@@ -754,7 +754,7 @@ class AnthropicChatModelIT {
 		ToolCallingManager toolCallingManager = DefaultToolCallingManager.builder().build();
 
 		AnthropicChatOptions options = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(16000)
 			.thinkingEnabled(2048L)
 			.toolCallbacks(FunctionToolCallback.builder("getCurrentWeather", new MockWeatherService())
@@ -812,7 +812,7 @@ class AnthropicChatModelIT {
 				"Based solely on the provided document, where is the Eiffel Tower located and when was it completed?");
 
 		AnthropicChatOptions options = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(2048)
 			.citationDocuments(document)
 			.build();
@@ -858,7 +858,7 @@ class AnthropicChatModelIT {
 				"Based solely on the provided documents, what is the capital of France and who designed the Eiffel Tower?");
 
 		AnthropicChatOptions options = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(1024)
 			.citationDocuments(parisDoc, eiffelDoc)
 			.build();
@@ -904,7 +904,7 @@ class AnthropicChatModelIT {
 				"Based solely on the provided document, how long is the Great Wall of China and when was it started?");
 
 		AnthropicChatOptions options = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(1024)
 			.citationDocuments(document)
 			.build();
@@ -943,7 +943,7 @@ class AnthropicChatModelIT {
 		UserMessage userMessage = new UserMessage("Based solely on the provided document, what is Spring AI?");
 
 		AnthropicChatOptions options = AnthropicChatOptions.builder()
-			.model(Model.CLAUDE_SONNET_4_5.asString())
+			.model(Model.CLAUDE_SONNET_4_6.asString())
 			.maxTokens(1024)
 			.citationDocuments(document)
 			.build();

@@ -148,6 +148,11 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 	private final ServerTransportSecurityValidator securityValidator;
 
 	/**
+	 * Maximum size, in bytes, of a single request body accepted by this transport.
+	 */
+	private final int maxRequestSize;
+
+	/**
 	 * Constructs a new WebMvcSseServerTransportProvider instance.
 	 * @param jsonMapper The McpJsonMapper to use for JSON serialization/deserialization
 	 * of messages.
@@ -161,18 +166,21 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 	 * @param contextExtractor The contextExtractor to fill in a
 	 * {@link McpTransportContext}.
 	 * @param securityValidator The security validator for validating HTTP requests.
+	 * @param maxRequestSize The maximum size, in bytes, of a single request body. Must be
+	 * positive.
 	 * @throws IllegalArgumentException if any parameter is null
 	 */
 	private WebMvcSseServerTransportProvider(McpJsonMapper jsonMapper, String baseUrl, String messageEndpoint,
 			String sseEndpoint, @Nullable Duration keepAliveInterval,
 			McpTransportContextExtractor<ServerRequest> contextExtractor,
-			ServerTransportSecurityValidator securityValidator) {
+			ServerTransportSecurityValidator securityValidator, int maxRequestSize) {
 		Assert.notNull(jsonMapper, "McpJsonMapper must not be null");
 		Assert.notNull(baseUrl, "Message base URL must not be null");
 		Assert.notNull(messageEndpoint, "Message endpoint must not be null");
 		Assert.notNull(sseEndpoint, "SSE endpoint must not be null");
 		Assert.notNull(contextExtractor, "Context extractor must not be null");
 		Assert.notNull(securityValidator, "Security validator must not be null");
+		Assert.isTrue(maxRequestSize > 0, "maxRequestSize must be positive");
 
 		this.jsonMapper = jsonMapper;
 		this.baseUrl = baseUrl;
@@ -180,6 +188,7 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 		this.sseEndpoint = sseEndpoint;
 		this.contextExtractor = contextExtractor;
 		this.securityValidator = securityValidator;
+		this.maxRequestSize = maxRequestSize;
 		this.routerFunction = RouterFunctions.route()
 			.GET(this.sseEndpoint, this::handleSseConnection)
 			.POST(this.messageEndpoint, this::handleMessage)
@@ -416,7 +425,7 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 		try {
 			final McpTransportContext transportContext = this.contextExtractor.extract(request);
 
-			String body = request.body(String.class);
+			String body = RequestBodyUtils.readBody(request, this.maxRequestSize);
 			McpSchema.JSONRPCMessage message = McpSchema.deserializeJsonRpcMessage(this.jsonMapper, body);
 
 			// Process the message through the session's handle method
@@ -426,6 +435,13 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 			// compatibility
 
 			return ServerResponse.ok().build();
+		}
+		catch (RequestBodyUtils.BodyTooLargeException e) {
+			if (logger.isWarnEnabled()) {
+				logger.warn(
+						"Rejected request: body exceeds the maximum allowed size of " + this.maxRequestSize + " bytes");
+			}
+			return ServerResponse.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
 		}
 		catch (IllegalArgumentException | IOException e) {
 			if (logger.isErrorEnabled()) {
@@ -578,6 +594,8 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 
 		private ServerTransportSecurityValidator securityValidator = ServerTransportSecurityValidator.NOOP;
 
+		private int maxRequestSize = RequestBodyUtils.DEFAULT_MAX_REQUEST_SIZE;
+
 		/**
 		 * Sets the JSON object mapper to use for message serialization/deserialization.
 		 * @param jsonMapper The object mapper to use
@@ -666,6 +684,19 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 		}
 
 		/**
+		 * Sets the maximum size, in bytes, of a single request body accepted by this
+		 * transport. Requests whose body exceeds this size are rejected with a 413
+		 * (Content Too Large) response. Defaults to 16 MiB.
+		 * @param maxRequestSize The maximum request body size, in bytes. Must be
+		 * positive.
+		 * @return this builder instance
+		 */
+		public Builder maxRequestSize(int maxRequestSize) {
+			this.maxRequestSize = maxRequestSize;
+			return this;
+		}
+
+		/**
 		 * Builds a new instance of WebMvcSseServerTransportProvider with the configured
 		 * settings.
 		 * @return A new WebMvcSseServerTransportProvider instance
@@ -678,7 +709,7 @@ public final class WebMvcSseServerTransportProvider implements McpServerTranspor
 			return new WebMvcSseServerTransportProvider(
 					this.jsonMapper == null ? McpJsonDefaults.getMapper() : this.jsonMapper, this.baseUrl,
 					this.messageEndpoint, this.sseEndpoint, this.keepAliveInterval, this.contextExtractor,
-					this.securityValidator);
+					this.securityValidator, this.maxRequestSize);
 		}
 
 	}

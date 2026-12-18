@@ -72,18 +72,25 @@ public final class WebMvcStatelessServerTransport implements McpStatelessServerT
 	 */
 	private final ServerTransportSecurityValidator securityValidator;
 
+	/**
+	 * Maximum size, in bytes, of a single request body accepted by this transport.
+	 */
+	private final int maxRequestSize;
+
 	private WebMvcStatelessServerTransport(McpJsonMapper jsonMapper, String mcpEndpoint,
 			McpTransportContextExtractor<ServerRequest> contextExtractor,
-			ServerTransportSecurityValidator securityValidator) {
+			ServerTransportSecurityValidator securityValidator, int maxRequestSize) {
 		Assert.notNull(jsonMapper, "jsonMapper must not be null");
 		Assert.notNull(mcpEndpoint, "mcpEndpoint must not be null");
 		Assert.notNull(contextExtractor, "contextExtractor must not be null");
 		Assert.notNull(securityValidator, "Security validator must not be null");
+		Assert.isTrue(maxRequestSize > 0, "maxRequestSize must be positive");
 
 		this.jsonMapper = jsonMapper;
 		this.mcpEndpoint = mcpEndpoint;
 		this.contextExtractor = contextExtractor;
 		this.securityValidator = securityValidator;
+		this.maxRequestSize = maxRequestSize;
 		this.routerFunction = RouterFunctions.route()
 			.GET(this.mcpEndpoint, this::handleGet)
 			.POST(this.mcpEndpoint, this::handlePost)
@@ -151,7 +158,7 @@ public final class WebMvcStatelessServerTransport implements McpStatelessServerT
 		}
 
 		try {
-			String body = request.body(String.class);
+			String body = RequestBodyUtils.readBody(request, this.maxRequestSize);
 			McpSchema.JSONRPCMessage message = McpSchema.deserializeJsonRpcMessage(this.jsonMapper, body);
 
 			if (message instanceof McpSchema.JSONRPCRequest jsonrpcRequest) {
@@ -196,6 +203,13 @@ public final class WebMvcStatelessServerTransport implements McpStatelessServerT
 						.build());
 			}
 		}
+		catch (RequestBodyUtils.BodyTooLargeException e) {
+			if (logger.isWarnEnabled()) {
+				logger.warn(
+						"Rejected request: body exceeds the maximum allowed size of " + this.maxRequestSize + " bytes");
+			}
+			return ServerResponse.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
+		}
 		catch (IllegalArgumentException | IOException e) {
 			if (logger.isErrorEnabled()) {
 				logger.error("Failed to deserialize message: " + e.getMessage());
@@ -237,6 +251,8 @@ public final class WebMvcStatelessServerTransport implements McpStatelessServerT
 		private McpTransportContextExtractor<ServerRequest> contextExtractor = serverRequest -> McpTransportContext.EMPTY;
 
 		private ServerTransportSecurityValidator securityValidator = ServerTransportSecurityValidator.NOOP;
+
+		private int maxRequestSize = RequestBodyUtils.DEFAULT_MAX_REQUEST_SIZE;
 
 		private Builder() {
 			// used by a static method
@@ -296,6 +312,19 @@ public final class WebMvcStatelessServerTransport implements McpStatelessServerT
 		}
 
 		/**
+		 * Sets the maximum size, in bytes, of a single request body accepted by this
+		 * transport. Requests whose body exceeds this size are rejected with a 413
+		 * (Content Too Large) response. Defaults to 16 MiB.
+		 * @param maxRequestSize The maximum request body size, in bytes. Must be
+		 * positive.
+		 * @return this builder instance
+		 */
+		public Builder maxRequestSize(int maxRequestSize) {
+			this.maxRequestSize = maxRequestSize;
+			return this;
+		}
+
+		/**
 		 * Builds a new instance of {@link WebMvcStatelessServerTransport} with the
 		 * configured settings.
 		 * @return A new WebMvcStatelessServerTransport instance
@@ -305,7 +334,7 @@ public final class WebMvcStatelessServerTransport implements McpStatelessServerT
 			Assert.notNull(this.mcpEndpoint, "Message endpoint must be set");
 			return new WebMvcStatelessServerTransport(
 					this.jsonMapper == null ? McpJsonDefaults.getMapper() : this.jsonMapper, this.mcpEndpoint,
-					this.contextExtractor, this.securityValidator);
+					this.contextExtractor, this.securityValidator, this.maxRequestSize);
 		}
 
 	}

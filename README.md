@@ -1,6 +1,6 @@
 <!-- YUDAO-COMPATIBILITY-INTRO-BEGIN -->
 
-上游参考文档已同步至 `ea0cc8cf7`。构建文档时使用上游版本生成页面路径，Maven 制品沿用各 JDK 路线的版本号。
+同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk17-SNAPSHOT`。本分支使用 Spring Boot 3.5.15，在 JDK 17 上通过 146 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。公开制品仍见下方发版记录。
 
 > 版本命名：保留当前源码基线的官方版本号；共用现代制品不加 JDK 后缀，隔离维护的兼容路线添加 `jdk8` / `jdk17` / `jdk25`。开发版本使用 SNAPSHOT。JDK 路线后缀不等于最低字节码版本，框架依赖仍按 Boot 版本选择。
 > 完整版本规则与预览命名见 [VERSIONING.md](VERSIONING.md)。
@@ -34,15 +34,15 @@ yudao-spring-ai 是 [Spring AI](https://github.com/spring-projects/spring-ai) �
 
 | 分支 | 已验证 Spring Boot | 运行 JDK | 源码开发版本 | Maven Central |
 | --- | --- | --- | --- | --- |
-| [`main`](https://github.com/yudaocode/yudao-spring-ai/tree/main) | 4.2.0 | 17+（业务消费使用25） | `2.1.1-jdk25-SNAPSHOT` | [2.1.1-jdk25-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261206) |
-| [`main-jdk17`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk17) | 3.5.15 | 17+ | `2.1.1-jdk17-SNAPSHOT` | [2.1.1-jdk17-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206) |
-| [`main-jdk8`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk8) | 2.7.18 | 8+ | `2.1.1-jdk8-SNAPSHOT` | [2.1.1-jdk8-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261206) |
+| [`main`](https://github.com/yudaocode/yudao-spring-ai/tree/main) | 4.2.1 | 17+（业务消费使用25） | `2.1.2-jdk25-SNAPSHOT` | [2.1.1-jdk25-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk25-preview-20261206) |
+| [`main-jdk17`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk17) | 3.5.15 | 17+ | `2.1.2-jdk17-SNAPSHOT` | [2.1.1-jdk17-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206) |
+| [`main-jdk8`](https://github.com/yudaocode/yudao-spring-ai/tree/main-jdk8) | 2.7.18 | 8+ | `2.1.2-jdk8-SNAPSHOT` | [2.1.1-jdk8-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk8-preview-20261206) |
 
 版本保留上游源码基线编号，以 JDK 路线隔离 Boot 依赖；发布时追加北京时间日期，不增加同日序号。当前分支：**`main-jdk17`**。
 
 Maven groupId 为 **`cn.iocoder.spring-ai`**，artifactId 和 Java 包名沿用官方。同一个应用只选择一条版本线，同一项目的模块使用同一版本；替换已有依赖时，也要移除对应官方 groupId 下的同类模块，避免重复类。
 
-Boot 3 / JDK 17 兼容版 [2.1.1-jdk17-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206) 已发布到 Maven Central。宿主可直接使用下面的 Maven 坐标。源码开发版本 `2.1.1-jdk17-SNAPSHOT` 可用于本地开发。
+Boot 3 / JDK 17 兼容版 [2.1.1-jdk17-preview-20261206](https://central.sonatype.com/artifact/cn.iocoder.spring-ai/spring-ai-bom/2.1.1-jdk17-preview-20261206) 已发布到 Maven Central。宿主可直接使用下面的 Maven 坐标。源码开发版本 `2.1.2-jdk17-SNAPSHOT` 可用于本地开发。
 
 ## 如何使用
 
