@@ -4,7 +4,7 @@
 
 	<groupId>cn.iocoder.spring-ai</groupId>
 	<artifactId>spring-ai-bom</artifactId>
-	<version>2.1.1-jdk25-SNAPSHOT</version>
+	<version>2.1.2-jdk25-SNAPSHOT</version>
 
 	<packaging>pom</packaging>
 
@@ -292,6 +292,12 @@
 			<dependency>
 				<groupId>cn.iocoder.spring-ai</groupId>
 				<artifactId>spring-ai-google-genai-transcription</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>cn.iocoder.spring-ai</groupId>
+				<artifactId>spring-ai-google-genai-decision</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 
@@ -1094,6 +1100,12 @@
 			<dependency>
 				<groupId>cn.iocoder.spring-ai</groupId>
 				<artifactId>spring-ai-starter-model-google-genai-transcription</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+
+			<dependency>
+				<groupId>cn.iocoder.spring-ai</groupId>
+				<artifactId>spring-ai-starter-model-google-genai-decision</artifactId>
 				<version>${project.version}</version>
 			</dependency>
 
