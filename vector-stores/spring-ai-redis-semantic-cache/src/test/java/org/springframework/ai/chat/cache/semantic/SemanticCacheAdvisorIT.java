@@ -32,6 +32,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.containers.wait.strategy.WaitAllStrategy;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import redis.clients.jedis.JedisPooled;
@@ -83,7 +85,10 @@ class SemanticCacheAdvisorIT {
 	@Container
 	static RedisStackContainer redisContainer = new RedisStackContainer(
 			org.testcontainers.utility.DockerImageName.parse("redis/redis-stack:latest"))
-		.withExposedPorts(6379);
+		.withExposedPorts(6379)
+		.waitingFor(new WaitAllStrategy().withStrategy(Wait.forLogMessage(".*Ready to accept connections.*\\s", 1))
+			.withStrategy(Wait.forListeningPort())
+			.withStartupTimeout(Duration.ofSeconds(60)));
 
 	@Autowired
 	OpenAiChatModel openAiChatModel;
@@ -1135,7 +1140,7 @@ class SemanticCacheAdvisorIT {
 
 			var openAiChatOptions = OpenAiChatOptions.builder()
 				.apiKey(System.getenv("OPENAI_API_KEY"))
-				.model("gpt-5-mini")
+				.model("gpt-5.4-mini")
 				.maxCompletionTokens(2000)
 				.build();
 			return OpenAiChatModel.builder()

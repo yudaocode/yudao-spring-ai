@@ -1,5 +1,10 @@
 # 芋道兼容版变更日志
 
+## 未发布 · 2026-12-18
+
+- 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk8-SNAPSHOT`。本分支使用 Spring Boot 2.7.18，在 JDK 8 上通过 146 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。
+- 回归覆盖 DeepSeek 图片与自定义请求、Google 嵌入用量、MCP 请求大小和 stdio 子进程、Redis 向量存储及 JDBC 会话事务管理。
+
 ## 2.1.1-jdk8-preview-20261206
 
 - 目标环境为 Spring Boot 2.7.18 和 JDK 8。

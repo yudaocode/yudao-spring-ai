@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>cn.iocoder.spring-ai</groupId>
 	<artifactId>spring-ai-parent</artifactId>
-	<version>2.1.1-jdk8-SNAPSHOT</version>
+	<version>2.1.2-jdk8-SNAPSHOT</version>
 	<packaging>pom</packaging>
 	<url>https://github.com/spring-projects/spring-ai</url>
 	<name>Spring AI Parent</name>
@@ -120,6 +120,7 @@
 		<module>models/spring-ai-google-genai-image</module>
 		<module>models/spring-ai-google-genai-tts</module>
 		<module>models/spring-ai-google-genai-transcription</module>
+		<module>models/spring-ai-google-genai-decision</module>
 		<module>models/spring-ai-mistral-ai</module>
 		<module>models/spring-ai-ollama</module>
 		<module>models/spring-ai-openai</module>
@@ -149,6 +150,7 @@
 		<module>starters/spring-ai-starter-model-google-genai-image</module>
 		<module>starters/spring-ai-starter-model-google-genai-tts</module>
 		<module>starters/spring-ai-starter-model-google-genai-transcription</module>
+		<module>starters/spring-ai-starter-model-google-genai-decision</module>
 		<module>starters/spring-ai-starter-model-mistral-ai</module>
 		<module>starters/spring-ai-starter-model-ollama</module>
 		<module>starters/spring-ai-starter-model-openai</module>
@@ -264,7 +266,7 @@
 		<!-- MCP SDK -->
 		<mcp.sdk.version>2.2.0</mcp.sdk.version>
 		<!-- AI model SDKs -->
-		<anthropic-sdk.version>3.8.0</anthropic-sdk.version>
+		<anthropic-sdk.version>3.18.0</anthropic-sdk.version>
 		<openai-sdk.version>4.101.0</openai-sdk.version>
 		<!-- NOTE: keep awssdk and bedrockruntime versions aligned -->
 		<awssdk.version>2.55.14</awssdk.version>
@@ -274,7 +276,7 @@
 		<azure-json.version>1.5.1</azure-json.version>
 		<azure-search.version>11.7.6</azure-search.version>
 		<com.google.cloud.version>26.83.0</com.google.cloud.version>
-		<com.google.genai.version>1.73.0</com.google.genai.version>
+		<com.google.genai.version>2.7.0</com.google.genai.version>
 		<djl.version>0.36.0</djl.version>
 		<!-- Vector store clients -->
 		<coherence.version>24.09</coherence.version>
@@ -1343,7 +1345,7 @@
 				<artifactId>mariadb-java-client</artifactId>
 				<version>3.5.10</version>
 			</dependency>
-		<dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.7.2-jre</version><exclusions><exclusion><groupId>org.jspecify</groupId><artifactId>jspecify</artifactId></exclusion></exclusions></dependency><dependency><groupId>com.google.genai</groupId><artifactId>google-genai</artifactId><version>1.73.0</version><exclusions><exclusion><groupId>org.jspecify</groupId><artifactId>jspecify</artifactId></exclusion></exclusions></dependency></dependencies>
+		<dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.7.2-jre</version><exclusions><exclusion><groupId>org.jspecify</groupId><artifactId>jspecify</artifactId></exclusion></exclusions></dependency><dependency><groupId>com.google.genai</groupId><artifactId>google-genai</artifactId><version>${com.google.genai.version}</version><exclusions><exclusion><groupId>org.jspecify</groupId><artifactId>jspecify</artifactId></exclusion></exclusions></dependency></dependencies>
 	</dependencyManagement>
 	<repositories>
 		<repository>

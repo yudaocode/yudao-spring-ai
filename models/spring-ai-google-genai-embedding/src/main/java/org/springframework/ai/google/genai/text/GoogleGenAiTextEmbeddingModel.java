@@ -229,6 +229,11 @@ public class GoogleGenAiTextEmbeddingModel extends AbstractEmbeddingModel {
 							}
 						}
 
+						if (totalTokenCount == 0) {
+							totalTokenCount = embeddingResponse.usageMetadata()
+								.flatMap(usage -> usage.promptTokenCount().isPresent() ? usage.promptTokenCount() : usage.totalTokenCount())
+								.orElse(0);
+						}
 						EmbeddingResponse response = new EmbeddingResponse(embeddingList,
 								generateResponseMetadata(model, totalTokenCount));
 
@@ -279,7 +284,8 @@ public class GoogleGenAiTextEmbeddingModel extends AbstractEmbeddingModel {
 	}
 
 	private DefaultUsage getDefaultUsage(Integer totalTokens) {
-		return new DefaultUsage(0, 0, totalTokens);
+		// An embedding has no output tokens: all its tokens are those of the input.
+		return new DefaultUsage(totalTokens, 0, totalTokens);
 	}
 
 	@Override
