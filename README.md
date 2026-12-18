@@ -1,5 +1,7 @@
 <!-- YUDAO-COMPATIBILITY-INTRO-BEGIN -->
 
+本发布标签的 Maven BOM 为 `cn.iocoder.spring-ai:spring-ai-bom:2.1.2-jdk17-preview-20261218`。
+
 Boot 3 / JDK 17 全量回归（2026-12-18）覆盖 186 个模块，分批安装通过。8,088 项通过、17 项跳过。Tika 与 Transformers 访问 GitHub 时首次失败，原样重跑通过，随后补跑全部 62 个下游模块。
 
 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk17-SNAPSHOT`。本分支使用 Spring Boot 3.5.15，在 JDK 17 上通过 146 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。公开制品仍见下方发版记录。
