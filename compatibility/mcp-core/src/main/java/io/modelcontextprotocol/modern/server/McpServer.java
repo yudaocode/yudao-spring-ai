@@ -235,7 +235,8 @@ public final class McpServer implements McpRequestManager {
 				// in-band.
 				.onErrorResume(err -> Mono.just(errorResponse(ctx.requestId(), err)))
 				.doFinally(signal -> sink.tryEmitComplete());
-			return Flux.merge(sink.asFlux(), terminal.flux());
+			// Subscribe to the body eagerly, but drain queued progress before the final response.
+			return Flux.mergeSequential(sink.asFlux(), terminal.flux());
 		});
 	}
 

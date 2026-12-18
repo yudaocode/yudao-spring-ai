@@ -676,6 +676,10 @@ public final class JdbcSessionRepository implements SessionRepository {
 	}
 
 	@Nullable private static Instant fromUtc(ResultSet rs, String column) throws SQLException {
+		// HSQLDB 2.5 dereferences SQL NULL during a typed LocalDateTime read.
+		if (rs.getObject(column) == null) {
+			return null;
+		}
 		LocalDateTime value = rs.getObject(column, LocalDateTime.class);
 		return value != null ? value.toInstant(ZoneOffset.UTC) : null;
 	}

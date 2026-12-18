@@ -183,6 +183,7 @@ class WebFluxMcpTransportTests {
 		// result, each a message event.
 		assertThat(frames).hasSize(4);
 		assertThat(frames[0]).isEqualTo(":");
+		assertThat(frames[2]).startsWith("event:message\ndata:");
 		assertThat(frames[1]).startsWith("event:message\ndata:");
 		JsonAssertions.assertThatJson(frames[1].substring("event:message\ndata:".length())).isEqualTo("""
 				{"jsonrpc":"2.0","method":"notifications/progress",

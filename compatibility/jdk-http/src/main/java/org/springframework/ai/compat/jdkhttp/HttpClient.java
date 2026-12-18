@@ -483,44 +483,58 @@ public final class HttpClient implements AutoCloseable {
 
 		private org.apache.hc.client5.http.async.AsyncExecRuntime runtime;
 
-		synchronized void attach(java.util.concurrent.Future<?> value) {
-			this.future = value;
-			if (this.cancelled) {
-				value.cancel(true);
-				// A connection can be acquired before execute() returns its future.
-				// Recheck ownership after attaching a request cancelled in that window.
-				abortHttp1Endpoint();
+		// Apache cancellation may call back into cancel() while holding a response
+		// consumer lock. Only guard state transitions here, never invoke it under our lock.
+		void attach(java.util.concurrent.Future<?> value) {
+			org.apache.hc.client5.http.async.AsyncExecRuntime current;
+			synchronized (this) {
+				this.future = value;
+				if (!this.cancelled) {
+					return;
+				}
+				current = this.runtime;
 			}
+			value.cancel(true);
+			// The connection may have been acquired before execute() returned.
+			abortHttp1Endpoint(current);
 		}
 
-		synchronized boolean attach(org.apache.hc.client5.http.async.AsyncExecRuntime value) {
-			this.runtime = value;
-			if (this.cancelled) {
-				abortHttp1Endpoint();
-				return false;
+		boolean attach(org.apache.hc.client5.http.async.AsyncExecRuntime value) {
+			synchronized (this) {
+				this.runtime = value;
+				if (!this.cancelled) {
+					return true;
+				}
 			}
-			return true;
+			abortHttp1Endpoint(value);
+			return false;
 		}
 
-		synchronized void cancel() {
-			if (this.cancelled) {
-				return;
+		void cancel() {
+			java.util.concurrent.Future<?> request;
+			org.apache.hc.client5.http.async.AsyncExecRuntime current;
+			synchronized (this) {
+				if (this.cancelled) {
+					return;
+				}
+				this.cancelled = true;
+				request = this.future;
+				current = this.runtime;
 			}
-			this.cancelled = true;
-			if (this.future != null) {
-				this.future.cancel(true);
+			if (request != null) {
+				request.cancel(true);
 			}
-			abortHttp1Endpoint();
+			abortHttp1Endpoint(current);
 		}
 
-		private void abortHttp1Endpoint() {
-			if (this.runtime != null) {
-				org.apache.hc.client5.http.EndpointInfo endpoint = this.runtime.getEndpointInfo();
+		private static void abortHttp1Endpoint(org.apache.hc.client5.http.async.AsyncExecRuntime current) {
+			if (current != null) {
+				org.apache.hc.client5.http.EndpointInfo endpoint = current.getEndpointInfo();
 				// HTTP/1 cancellation must close a stalled socket instead of waiting to
 				// drain its response. HTTP/2 uses the normal per-stream cancellation
 				// path so that unrelated multiplexed requests keep their connection.
 				if (endpoint == null || endpoint.getProtocol() == null || endpoint.getProtocol().getMajor() < 2) {
-					this.runtime.discardEndpoint();
+					current.discardEndpoint();
 				}
 			}
 		}

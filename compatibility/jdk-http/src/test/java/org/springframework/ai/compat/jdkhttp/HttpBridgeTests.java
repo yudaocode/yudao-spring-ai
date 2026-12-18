@@ -265,7 +265,7 @@ class HttpBridgeTests {
 		}
 	}
 
-	@Test
+	@org.junit.jupiter.api.RepeatedTest(5)
 	void requestTimeoutCoversDelayedHeadersAndBody() throws Exception {
 		for (boolean headers : new boolean[] { true, false }) {
 			MockResponse response = new MockResponse().setBody("late");
