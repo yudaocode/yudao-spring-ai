@@ -1,7 +1,11 @@
 # 芋道兼容版变更日志
 
-## 未发布 · 2026-12-18
+## 2.1.2-jdk25-preview-20261218
 
+- 目标环境为 Spring Boot 4.2.1 和 JDK 17、25。
+- 上游提交 `2d24f3c10abd`，兼容分支提交 `8d0d6b65a2f9`。
+- BOM 纳入 Google GenAI Decision 模型及其 Starter。
+- 已从 Maven Central 逐一回读主 JAR 与 POM，SHA-256 均与签名清单一致。
 - Boot 4 / JDK 25 全量回归（2026-12-18）默认 186 个模块一次完成 clean install，8,076 项通过、17 项跳过。
 
 - 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk25-SNAPSHOT`。本分支使用 Spring Boot 4.2.1，在 JDK 25 上通过 144 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。
