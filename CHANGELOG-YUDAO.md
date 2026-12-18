@@ -2,6 +2,8 @@
 
 ## 未发布 · 2026-12-18
 
+- Boot 4 / JDK 25 全量回归（2026-12-18）默认 186 个模块一次完成 clean install，8,076 项通过、17 项跳过。
+
 - 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk25-SNAPSHOT`。本分支使用 Spring Boot 4.2.1，在 JDK 25 上通过 144 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。
 - 回归覆盖 DeepSeek 图片与自定义请求、Google 嵌入用量、MCP 请求大小和 stdio 子进程、Redis 向量存储及 JDBC 会话事务管理。
 
