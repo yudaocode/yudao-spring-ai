@@ -9,6 +9,10 @@ Boot 4 / JDK 25 全量回归（2026-12-18）默认 186 个模块一次完成 cle
 
 # yudao-spring-ai
 
+## 五库组合使用（开发分支，尚未发布）
+
+本分支的 `spring-ai-bom` 统一管理 OpenAI Java SDK 5.0.1。与 AgentScope 的 OpenAI、RAG 和 Decisions 扩展一起使用时，请移除宿主对 `openai-java-core` 4.x 的固定版本。直接使用 SDK 类型的代码需适配 5.x 的可选字段和必填字段访问器。以下已发布版本仍按原来的 SDK 构建。
+
 ## Maven 最新发布（2026-12-18）
 
 按宿主环境选择 `cn.iocoder.spring-ai:spring-ai-bom` 版本。
