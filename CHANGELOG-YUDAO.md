@@ -1,7 +1,11 @@
 # 芋道兼容版变更日志
 
-## 未发布 · 2026-12-18
+## 2.1.2-jdk17-preview-20261218
 
+- 目标环境为 Spring Boot 3.5.15 和 JDK 17、25。
+- 上游提交 `2d24f3c10abd`，兼容分支提交 `45cbe0756be4`。
+- BOM 纳入 Google GenAI Decision 模型及其 Starter。
+- 已从 Maven Central 逐一回读主 JAR 与 POM，SHA-256 均与签名清单一致。
 - Boot 3 / JDK 17 全量回归（2026-12-18）覆盖 186 个模块，分批安装通过。8,088 项通过、17 项跳过。Tika 与 Transformers 访问 GitHub 时首次失败，原样重跑通过，随后补跑全部 62 个下游模块。
 
 - 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk17-SNAPSHOT`。本分支使用 Spring Boot 3.5.15，在 JDK 17 上通过 146 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。
