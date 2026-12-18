@@ -1,5 +1,7 @@
 <!-- YUDAO-COMPATIBILITY-INTRO-BEGIN -->
 
+本发布标签的 Maven BOM 为 `cn.iocoder.spring-ai:spring-ai-bom:2.1.2-jdk8-preview-20261218`。
+
 Boot 2 / JDK 8 全量回归（2026-12-18）覆盖 204 个模块，修复后分批安装通过，8,495 项通过、17 项跳过。HTTP 请求取消移到同步块外，消除超时与响应处理之间的死锁。MCP 先发送排队的进度事件再结束响应。JDBC 会话兼容 HSQLDB 的空时间戳。超时场景重复 5 次，并用 AgentScope 的 Kubernetes 沙箱测试复验。
 
 同步 Spring AI 上游 `2d24f3c10`，开发版为 `2.1.2-jdk8-SNAPSHOT`。本分支使用 Spring Boot 2.7.18，在 JDK 8 上通过 146 项定向测试。新增 Google GenAI Decision 模型，MCP 支持限制请求体大小。公开制品仍见下方发版记录。
